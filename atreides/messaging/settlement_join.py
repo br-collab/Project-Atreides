@@ -16,7 +16,6 @@ from collections.abc import Sequence
 from datetime import datetime
 from enum import StrEnum
 from typing import Literal, Self
-from xml.etree import ElementTree
 
 from cannae_kernel._model import KernelModel
 from cannae_kernel.actor import ActorRef
@@ -32,12 +31,17 @@ from cannae_kernel.provenance import Provenance
 from pydantic import Field, model_validator
 
 from atreides.messaging.canonical import CashLegInstruction
-from atreides.messaging.emit import InstructionArtifact, instruction_artifact_digest
+from atreides.messaging.emit import (
+    InstructionArtifact,
+    emit_instruction_artifact,
+    instruction_artifact_digest,
+)
 from atreides.messaging.finality_evidence import (
     EvidenceState,
     FinalityEvidence,
     finality_from_readback,
 )
+from atreides.messaging.profile import BASE_ISO_20022, DepositoryProfile
 from atreides.messaging.readback import ReadbackMatch, StatusEntry
 from atreides.messaging.receipt import (
     ExternalAction,
@@ -116,43 +120,6 @@ class SettlementJoin(KernelModel):
         if self.assertion.confidence is not None:
             raise ValueError("a finality fact from this join carries no confidence")
         return self
-
-
-def _local_texts(xml: bytes) -> dict[str, list[str]] | None:
-    try:
-        root = ElementTree.fromstring(xml)
-    except ElementTree.ParseError:
-        return None
-    found: dict[str, list[str]] = {}
-    for element in root.iter():
-        name = element.tag.rsplit("}", 1)[-1]
-        if element.text:
-            found.setdefault(name, []).append(element.text)
-    return found
-
-
-def _artifact_problem(
-    artifact: InstructionArtifact,
-    instruction: CashLegInstruction,
-) -> tuple[Disposition, str] | None:
-    header = _local_texts(artifact.header_xml)
-    document = _local_texts(artifact.document_xml)
-    if header is None or document is None:
-        return (
-            Disposition.INDETERMINATE,
-            "the prepared artifact could not be read, so the join cannot be verified",
-        )
-    message_ok = (
-        instruction.message_id in header.get("BizMsgIdr", [])
-        and instruction.message_id in document.get("MsgId", [])
-    )
-    end_to_end_ok = instruction.end_to_end_id in document.get("EndToEndId", [])
-    if message_ok and end_to_end_ok:
-        return None
-    return (
-        Disposition.HOLD,
-        "the prepared artifact does not carry the instruction identity",
-    )
 
 
 def _receipt_identity(
@@ -268,6 +235,7 @@ def join_settlement_evidence(
     entry: StatusEntry | None,
     *,
     leg: _Leg,
+    profile: DepositoryProfile = BASE_ISO_20022,
     governing_rule_set: str,
     authoritative_actor: ActorRef,
     authoritative_event_id: EventId,
@@ -286,9 +254,10 @@ def join_settlement_evidence(
     """
     digest = instruction_artifact_digest(artifact)
     problems: list[tuple[Disposition, str]] = []
-    artifact_problem = _artifact_problem(artifact, instruction)
-    if artifact_problem is not None:
-        problems.append(artifact_problem)
+    # Rebuild from the governed instruction and the caller's trusted venue profile.
+    artifact_matches = artifact == emit_instruction_artifact(instruction, profile)
+    if not artifact_matches:
+        problems.append((Disposition.HOLD, "the artifact differs from the governed instruction"))
     identity_problem = _receipt_identity(receipts, instruction)
     if identity_problem is not None:
         problems.append(identity_problem)
@@ -315,7 +284,7 @@ def join_settlement_evidence(
         provenance=provenance,
     )
     instructed = (
-        artifact_problem is None
+        artifact_matches
         and identity_problem is None
         and _instructed(receipts, instruction, digest)
     )

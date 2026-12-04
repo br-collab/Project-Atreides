@@ -356,6 +356,12 @@ def test_identifier_disagreement_breaks_and_the_framework_does_not_choose() -> N
     assert match.matched == {}
 
 
+def test_unknown_original_message_cannot_match_a_known_payment() -> None:
+    match = ingest_readback(_report(original_message_id="OTHER"), (_instruction(),))
+    assert match.matched == {}
+    assert match.breaks[0].code is ReadbackBreakCode.IDENTIFIER_DISAGREEMENT
+
+
 def test_agreement_across_both_identifiers_is_the_match() -> None:
     a = _instruction(message_id="MSG-A", end_to_end_id="E2E-A")
     b = _instruction(message_id="MSG-B", end_to_end_id="E2E-B")
@@ -576,16 +582,15 @@ def test_a_pacs002_namespace_with_the_wrong_body_is_refused() -> None:
         parse_status_report(xml.encode())
 
 
-def test_an_unparseable_echoed_amount_is_recorded_as_absent() -> None:
-    """The document is otherwise usable. Refusing the whole message over one
-    unparseable field would be less honest than having nothing to compare."""
+def test_an_unparseable_echoed_amount_blocks_the_affected_entry() -> None:
     bad = _tx_block().replace(
         "    </TxInfAndSts>",
         '      <OrgnlTxRef><IntrBkSttlmAmt Ccy="USD">not-a-number'
         "</IntrBkSttlmAmt></OrgnlTxRef>\n    </TxInfAndSts>",
     )
-    report = parse_status_report(_report(tx_blocks=bad))
-    assert report.entries[0].echoed_amount is None
+    match = ingest_readback(_report(tx_blocks=bad), (_instruction(),))
+    assert match.settled_ids == ()
+    assert match.breaks[0].code is ReadbackBreakCode.MALFORMED_STATUS_ENTRY
 
 
 def test_an_empty_original_transaction_reference_echoes_nothing() -> None:
@@ -800,3 +805,17 @@ def test_the_vendored_fixtures_carry_their_licence() -> None:
     notice = (THIRD_PARTY / "NOTICE.md").read_text()
     assert "Apache License 2.0" in notice
     assert "github.com/issettled" in notice
+
+
+def test_disputed_status_or_ambiguous_instruction_cannot_establish_settlement() -> None:
+    first = _instruction()
+    second = _instruction(message_id="MSG-002")
+    for prepared in ((first, second), (second, first)):
+        result = ingest_readback(_report(), prepared)
+        assert result.settled_ids == ()
+        assert result.breaks[0].code is ReadbackBreakCode.IDENTIFIER_DISAGREEMENT
+    for statuses in (("ACSP", "ACSC"), ("ACSC", "ACSP")):
+        blocks = "".join(_tx_block(status=status) for status in statuses)
+        result = ingest_readback(_report(tx_blocks=blocks), (first,))
+        assert result.settled_ids == ()
+        assert result.breaks[0].code is ReadbackBreakCode.STATUS_CONFLICT

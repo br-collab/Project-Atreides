@@ -11,15 +11,15 @@ import boto3
 from botocore import UNSIGNED
 from botocore.config import Config
 
-from marketdata.packs import verify_pack
+from marketdata.packs import verified_pack_files
 from marketdata.store import digest_file, initialize
 
 
 def _pack_files(curated_root: Path) -> list[Path]:
     files: list[Path] = []
     for manifest in curated_root.rglob("manifest.json"):
-        verify_pack(manifest.parent)
-        files.extend(sorted(path for path in manifest.parent.iterdir() if path.is_file()))
+        _, members = verified_pack_files(manifest.parent)
+        files.extend(members)
     return sorted(set(files))
 
 
@@ -121,12 +121,14 @@ def sync_to_bucket(
         uploaded += 1
     deleted: list[str] = []
     if prune:
-        listing = client.list_objects_v2(Bucket=parsed.netloc, Prefix=prefix)
-        for item in listing.get("Contents", []):
-            key = item["Key"]
-            if key not in expected:
-                client.delete_object(Bucket=parsed.netloc, Key=key)
-                deleted.append(key)
+        paginator = client.get_paginator("list_objects_v2")
+        scope = f"{prefix}/" if prefix else ""
+        for page in paginator.paginate(Bucket=parsed.netloc, Prefix=scope):
+            for item in page.get("Contents", []):
+                key = item["Key"]
+                if key not in expected:
+                    client.delete_object(Bucket=parsed.netloc, Key=key)
+                    deleted.append(key)
     paths = initialize(curated_root.parents[1])
     with (paths.runs / "sync.jsonl").open("a") as stream:
         stream.write(

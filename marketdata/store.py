@@ -34,7 +34,7 @@ class _AdmittedRedirect(HTTPRedirectHandler):
     ) -> Request | None:
         parsed = urlparse(new_url)
         host = (parsed.hostname or "").lower()
-        if host not in ADMITTED_HOSTS or (
+        if parsed.scheme != "https" or host not in ADMITTED_HOSTS or (
             host == "www.sec.gov" and "/edgar/" in parsed.path.lower()
         ):
             raise ValueError(f"redirect host refused before fetch: {host or '<missing>'}")

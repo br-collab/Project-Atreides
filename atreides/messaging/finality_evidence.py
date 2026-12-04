@@ -210,14 +210,14 @@ def _settled_fields_are_legal(
             "the observation is before the effective time, so a fact cannot be asserted",
             leg,
         )
-    if not isinstance(governing_rule_set, str) or governing_rule_set == "":
+    if not isinstance(governing_rule_set, str) or not governing_rule_set.strip():
         return _open(
             EvidenceState.SETTLED,
             Disposition.INDETERMINATE,
             "the governing rule is missing, so the assertion cannot be verified",
             leg,
         )
-    if not isinstance(evidence_reference, str) or evidence_reference == "":
+    if not isinstance(evidence_reference, str) or not evidence_reference.strip():
         return _open(
             EvidenceState.SETTLED,
             Disposition.INDETERMINATE,

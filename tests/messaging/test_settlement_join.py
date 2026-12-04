@@ -22,7 +22,11 @@ from atreides.messaging.canonical import (
     FinancialInstitution,
     SettlementMethod,
 )
-from atreides.messaging.emit import emit_instruction_artifact, instruction_artifact_digest
+from atreides.messaging.emit import (
+    InstructionArtifact,
+    emit_instruction_artifact,
+    instruction_artifact_digest,
+)
 from atreides.messaging.finality_evidence import finality_from_readback
 from atreides.messaging.readback import (
     ReadbackMatch,
@@ -135,9 +139,11 @@ def _join(
     instruction: CashLegInstruction,
     receipts: tuple[ExternalActionReceipt, ...],
     match: ReadbackMatch,
+    *,
+    artifact: InstructionArtifact | None = None,
     **overrides: object,
 ) -> SettlementJoin:
-    artifact = emit_instruction_artifact(instruction)
+    artifact = artifact or emit_instruction_artifact(instruction)
     entry = match.report.entries[0] if match.report.entries else None
     fields: dict[str, object] = {
         "leg": "cash",
@@ -347,3 +353,17 @@ def test_refusal_is_not_final_and_an_unread_source_is_not_a_pass() -> None:
     assert unread.assertion is None
     _no_claim(refused)
     _no_claim(unread)
+
+
+def test_receipted_artifact_must_match_the_governed_amount() -> None:
+    instruction = _instruction()
+    other = replace(instruction, amount=Decimal("10.00"))
+    artifact = emit_instruction_artifact(other)
+    result = _join(
+        instruction,
+        (_receipt(other, instruction_artifact_digest(artifact)),),
+        ingest_readback(_report(), (instruction,)),
+        artifact=artifact,
+    )
+    assert result.disposition is Disposition.HOLD
+    assert result.assertion is None
