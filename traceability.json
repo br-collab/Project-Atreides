@@ -4,8 +4,8 @@
   "enforcement_status": "ADVISORY_ONLY",
   "claim_label": "EXPERIMENTAL",
   "run_scope": "FULL",
-  "run_commit_sha": "70935568a24556810fd98906b5ae252908665bcc",
-  "run_timestamp": "2026-11-25T00:14:30.938677+00:00",
+  "run_commit_sha": "2d08bf0bc9f6ce27f09ce4a17ec1c8aef0d3f49f",
+  "run_timestamp": "2026-12-04T05:14:30.629347+00:00",
   "requirements": [
     {
       "requirement_id": "BR-01",
@@ -490,5 +490,5 @@
       "test_node_ids": []
     }
   ],
-  "digest": "a4ba01adedfeb819d1068b396740bc38bbf21a8ce68fc1415f072da3ff4fe4a2"
+  "digest": "26220f1f91261c5cb8a66b7b1a5770cad5acac9301f176c38f24c19d605caf59"
 }
