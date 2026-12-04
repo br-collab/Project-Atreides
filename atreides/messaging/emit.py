@@ -118,8 +118,7 @@ def emit_business_application_header(
     does not expect is how a technically-valid message gets rejected.
     """
     ns = _NS.format(profile.business_application_header)
-    ET.register_namespace("", ns)
-    hdr = ET.Element(f"{{{ns}}}AppHdr")
+    hdr = ET.Element("AppHdr", {"xmlns": ns})
 
     for tag, party in (("Fr", instruction.sender), ("To", instruction.receiver)):
         node = ET.SubElement(hdr, tag)
@@ -152,8 +151,7 @@ def emit_fi_credit_transfer(
     the base standard does not constrain it, so we do not assume it.
     """
     ns = _NS.format(profile.fi_credit_transfer)
-    ET.register_namespace("", ns)
-    doc = ET.Element(f"{{{ns}}}Document")
+    doc = ET.Element("Document", {"xmlns": ns})
     body = ET.SubElement(doc, "FICdtTrf")
 
     grp = ET.SubElement(body, "GrpHdr")

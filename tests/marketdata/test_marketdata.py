@@ -12,6 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 from typing import ClassVar
+from unittest.mock import Mock
 from urllib.request import Request
 
 import pyarrow as pa
@@ -408,6 +409,7 @@ def test_sync_to_ssd_uploads_only_new_and_refuses_raw(tmp_path: Path) -> None:
     root = tmp_path / "store"
     pack = build_pack("sync", "1", [source], root=root)
     destination = tmp_path / "ssd"
+    (pack / "operator-notes.txt").write_text("local only")
     assert (
         sync_to_ssd(pack.parent.parent, destination, curated_root=root / "20_curated" / "packs")
         == 2
@@ -416,6 +418,7 @@ def test_sync_to_ssd_uploads_only_new_and_refuses_raw(tmp_path: Path) -> None:
         sync_to_ssd(pack.parent.parent, destination, curated_root=root / "20_curated" / "packs")
         == 0
     )
+    assert not list(destination.rglob("operator-notes.txt"))
     with pytest.raises(ValueError, match="outside 20_curated"):
         sync_to_ssd(root / "00_raw", destination, curated_root=root / "20_curated" / "packs")
 
@@ -508,3 +511,40 @@ def test_catalog_contains_only_order_admitted_hosts_and_ny_fed_notice() -> None:
     assert catalog["nyfed_sofr_2019"].ny_fed_notice
     assert catalog["ofr_repo_2020"].license_class == "A"
     assert catalog["ofr_repo_2023"].license_class == "A"
+
+
+def test_pack_boundaries(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="individual directory"):
+        build_pack("nested/name", "1", [], root=tmp_path)
+    manifest = tmp_path / "manifest.json"
+    fields = {"schema_version": "cfma.calibration-manifest/1", "files": {}}
+    manifest.write_text(json.dumps(fields))
+    with pytest.raises(ValueError, match="non-empty"):
+        verify_pack(tmp_path)
+    (tmp_path / "sample").write_text("sample")
+    (tmp_path / "alias").symlink_to(tmp_path / "sample")
+    fields["files"] = {"alias": hashlib.sha256(b"sample").hexdigest()}
+    manifest.write_text(json.dumps(fields))
+    with pytest.raises(ValueError, match="regular file"):
+        verify_pack(tmp_path)
+
+
+def test_bucket_prune_uses_directory_prefix_and_every_page(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "store" / "20_curated" / "packs"
+    source.mkdir(parents=True)
+    client = Mock()
+    pages = client.get_paginator.return_value.paginate
+    pages.return_value = [
+        {"Contents": [{"Key": "packs/v1/old"}]},
+        {"Contents": [{"Key": "packs/v1/older"}]},
+    ]
+    monkeypatch.setattr("marketdata.sync.boto3.client", lambda *args, **kwargs: client)
+    sync_to_bucket(source, "s3://local/packs/v1", curated_root=source, prune=True)
+    client.get_paginator.assert_called_once_with("list_objects_v2")
+    pages.assert_called_once_with(Bucket="local", Prefix="packs/v1/")
+    assert [item.kwargs["Key"] for item in client.delete_object.call_args_list] == [
+        "packs/v1/old",
+        "packs/v1/older",
+    ]

@@ -61,7 +61,7 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from enum import StrEnum
 from typing import Final
 
@@ -339,8 +339,12 @@ class ReadbackMatch:
 
     @property
     def settled_ids(self) -> tuple[str, ...]:
+        disputed = {item.end_to_end_id for item in self.breaks}
         return tuple(
-            sorted(k for k, v in self.matched.items() if v is SettlementStatus.SETTLED)
+            sorted(
+                key for key, status in self.matched.items()
+                if status is SettlementStatus.SETTLED and key not in disputed
+            )
         )
 
 
@@ -405,14 +409,11 @@ def _payload_namespace(report_el: ET.Element) -> str:
 
 
 def _find(parent: ET.Element, name: str) -> ET.Element | None:
-    for child in parent:
-        if _localname(child.tag) == name:
-            return child
-    return None
+    return parent.find(f"{{{_namespace_of(parent)}}}{name}")
 
 
 def _findall(parent: ET.Element, name: str) -> list[ET.Element]:
-    return [c for c in parent if _localname(c.tag) == name]
+    return parent.findall(f"{{{_namespace_of(parent)}}}{name}")
 
 
 def _text(parent: ET.Element | None, name: str) -> str | None:
@@ -480,17 +481,17 @@ def parse_status_report(xml_bytes: bytes) -> StatusReport:
             f"parse a message of one definition as another"
         )
 
-    grp_hdr = _find(report_el, "GrpHdr")
+    grp_hdr = report_el.find(f"{{{namespace}}}GrpHdr")
     message_id = _text(grp_hdr, "MsgId")
     created_at = _text(grp_hdr, "CreDtTm")
     if message_id is None or created_at is None:
         raise ReadbackParseError("GrpHdr must carry MsgId and CreDtTm")
 
-    grp_info = _find(report_el, "OrgnlGrpInfAndSts")
+    grp_info = report_el.find(f"{{{namespace}}}OrgnlGrpInfAndSts")
 
     entries: list[StatusEntry] = []
     malformed: list[MalformedEntry] = []
-    for ordinal, tx in enumerate(_findall(report_el, "TxInfAndSts")):
+    for ordinal, tx in enumerate(report_el.findall(f"{{{namespace}}}TxInfAndSts")):
         code = _text(tx, "TxSts")
         e2e = _text(tx, "OrgnlEndToEndId")
         tx_id = _text(tx, "OrgnlTxId")
@@ -524,7 +525,11 @@ def parse_status_report(xml_bytes: bytes) -> StatusReport:
             )
             continue
 
-        amount, currency = _echoed_amount(tx)
+        try:
+            amount, currency = _echoed_amount(tx)
+        except ValueError as error:
+            malformed.append(MalformedEntry(ordinal, str(error), e2e, tx_id, code))
+            continue
         entries.append(
             StatusEntry(
                 status_code=code,
@@ -562,24 +567,20 @@ def _reason_codes(tx: ET.Element) -> tuple[str, ...]:
 
 
 def _echoed_amount(tx: ET.Element) -> tuple[Decimal | None, str | None]:
-    """Read the venue's echoed settlement amount, if it echoed one.
-
-    A malformed amount is recorded as absent rather than raising. The
-    document is otherwise usable and the mismatch checks downstream will
-    simply have nothing to compare - which is honest, where refusing the
-    whole message over one unparseable field would not be.
-    """
+    """Read optional amount evidence. A supplied echo must be a currency amount."""
     ref = _find(tx, "OrgnlTxRef")
     if ref is None:
         return None, None
     amt_el = _find(ref, "IntrBkSttlmAmt")
-    if amt_el is None or amt_el.text is None:
+    if amt_el is None:
         return None, None
-    try:
-        amount = Decimal(amt_el.text.strip())
-    except (InvalidOperation, ArithmeticError):
-        return None, None
-    return amount, amt_el.get("Ccy")
+    value = (amt_el.text or "").strip()
+    currency = amt_el.get("Ccy", "")
+    if not re.fullmatch(r"[+]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", value) or not re.fullmatch(
+        r"[A-Z]{3}", currency
+    ):
+        raise ValueError("carries an invalid echoed settlement amount or currency")
+    return Decimal(value), currency
 
 
 # ---------------------------------------------------------------------------
@@ -602,18 +603,16 @@ def reconcile(
     end-to-end identifier resolves to one instruction and the message
     identifier to another, the framework does not choose between them.
     """
-    by_e2e = {i.end_to_end_id: i for i in prepared}
-    by_msg = {i.message_id: i for i in prepared}
+    by_e2e: dict[str, CashLegInstruction] = {}
+    ambiguous: set[str] = set()
+    for item in prepared:
+        if item.end_to_end_id in by_e2e and by_e2e[item.end_to_end_id] != item:
+            ambiguous.add(item.end_to_end_id)
+        by_e2e[item.end_to_end_id] = item
     prior = dict(known_statuses or {})
 
     matched: dict[str, SettlementStatus] = {}
     breaks: list[ReadbackBreak] = []
-
-    msg_instruction = (
-        by_msg.get(report.original_message_id)
-        if report.original_message_id is not None
-        else None
-    )
 
     # Unreadable entries first, so a file that was partially usable still
     # accounts for every block the venue sent. Reporting only what parsed
@@ -661,15 +660,11 @@ def reconcile(
             )
             continue
 
-        if msg_instruction is not None and msg_instruction is not instruction:
+        if e2e in ambiguous:
             breaks.append(
                 ReadbackBreak(
                     ReadbackBreakCode.IDENTIFIER_DISAGREEMENT,
-                    f"OrgnlEndToEndId {e2e!r} resolves to the instruction with "
-                    f"message id {instruction.message_id!r}, while OrgnlMsgId "
-                    f"{report.original_message_id!r} resolves to a different "
-                    f"prepared instruction. The framework does not choose "
-                    f"between them",
+                    "multiple prepared instructions share this end-to-end identifier",
                     end_to_end_id=e2e,
                     original_message_id=report.original_message_id,
                     status_code=entry.status_code,
@@ -677,6 +672,32 @@ def reconcile(
             )
             continue
 
+        if (
+            report.original_message_id is not None
+            and report.original_message_id != instruction.message_id
+        ):
+            breaks.append(
+                ReadbackBreak(
+                    ReadbackBreakCode.IDENTIFIER_DISAGREEMENT,
+                    f"OrgnlEndToEndId {e2e!r} resolves to the instruction with "
+                    f"message id {instruction.message_id!r}, while OrgnlMsgId "
+                    f"{report.original_message_id!r} does not match it",
+                    end_to_end_id=e2e,
+                    original_message_id=report.original_message_id,
+                    status_code=entry.status_code,
+                )
+            )
+            continue
+
+        if e2e in matched and matched[e2e] is not entry.status:
+            breaks.append(
+                ReadbackBreak(
+                    ReadbackBreakCode.STATUS_CONFLICT,
+                    "the same report gives different statuses for one instruction",
+                    end_to_end_id=e2e,
+                    status_code=entry.status_code,
+                )
+            )
         breaks.extend(_entry_breaks(entry, instruction, prior.get(e2e)))
         matched[e2e] = entry.status
 

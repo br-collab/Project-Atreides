@@ -353,6 +353,8 @@ def test_missing_or_illegal_kernel_fields_do_not_pass() -> None:
         {"governing_rule_set": ""},
         {"governing_rule_set": None},
         {"evidence_reference": ""},
+        {"evidence_reference": "  "},
+        {"governing_rule_set": "  "},
         {"evidence_reference": None},
         {"conditionality_status": "NOT_A_STATUS"},
     ):

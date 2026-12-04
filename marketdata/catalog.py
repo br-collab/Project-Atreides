@@ -63,7 +63,13 @@ def load_catalog(path: Path = CATALOG_PATH) -> dict[str, Source]:
 
 
 def _validate_source(source: Source) -> None:
+    if not source.source_id or source.source_id in {".", ".."} or (
+        Path(source.source_id).name != source.source_id
+    ):
+        raise ValueError("source id must be an individual directory name")
     parsed = urlparse(source.url)
+    if parsed.scheme != "https":
+        raise ValueError("source URL must use HTTPS")
     host = (parsed.hostname or "").lower()
     if host in FORBIDDEN_HOSTS or host not in ADMITTED_HOSTS:
         raise ValueError(f"source host refused: {host or '<missing>'}")

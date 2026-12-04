@@ -33,7 +33,13 @@ def build_pack(
     start: date | None = None,
     end: date | None = None,
 ) -> Path:
+    for component in (pack_id, version):
+        if not component or component in {".", ".."} or Path(component).name != component:
+            raise ValueError("pack id and version must be individual directory names")
     paths = initialize(root)
+    destination = paths.packs / pack_id / version
+    if destination.resolve() != paths.packs.resolve() / pack_id / version:
+        raise ValueError("pack destination contains a symbolic link")
     if not inputs:
         raise ValueError("build-pack requires at least one normalized input")
     synthetic = load_calibration_pack(DEFAULT_PACK)
@@ -101,7 +107,6 @@ def build_pack(
                 },
             }
         )
-    destination = paths.packs / pack_id / version
     if destination.exists():
         raise ValueError(f"pack is immutable and already exists: {pack_id}/{version}")
     destination.mkdir(parents=True)
@@ -121,16 +126,27 @@ def build_pack(
     return destination
 
 
-def verify_pack(pack: Path, *, store: StorePaths | None = None) -> str:
+def verified_pack_files(
+    pack: Path, *, store: StorePaths | None = None
+) -> tuple[str, list[Path]]:
     manifest_path = pack / "manifest.json"
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("pack manifest must be a regular file")
     manifest_bytes = manifest_path.read_bytes()
     manifest = json.loads(manifest_bytes)
     if manifest.get("schema_version") != "cfma.calibration-manifest/1":
         raise ValueError("unsupported pack manifest schema")
-    for name, expected in manifest.get("files", {}).items():
-        if Path(name).name != name:
+    members = manifest.get("files")
+    if not isinstance(members, dict) or not members:
+        raise ValueError("pack manifest requires a non-empty files object")
+    files = [manifest_path]
+    for name, expected in members.items():
+        if not name or Path(name).name != name or name == "manifest.json":
             raise ValueError(f"pack file escapes pack directory: {name}")
         path = pack / name
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"pack member must be a regular file: {name}")
+        files.append(path)
         actual = digest_file(path)
         if actual != expected:
             if store is not None:
@@ -145,7 +161,12 @@ def verify_pack(pack: Path, *, store: StorePaths | None = None) -> str:
                     + "\n"
                 )
             raise ValueError(f"pack digest mismatch: {name}")
-    return "sha256:" + hashlib.sha256(manifest_bytes).hexdigest()
+    return "sha256:" + hashlib.sha256(manifest_bytes).hexdigest(), files
+
+
+def verify_pack(pack: Path, *, store: StorePaths | None = None) -> str:
+    digest, _ = verified_pack_files(pack, store=store)
+    return digest
 
 
 def write_pack_lock(pack: Path, lock_file: Path) -> str:
