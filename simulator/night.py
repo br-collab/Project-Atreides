@@ -596,7 +596,7 @@ def run_night_scenarios() -> dict[str, Any]:
     rows["h"] = scenario_extended_hours_night_position(books=h_books)
     verify_night_invariants(rows)
     dates: dict[str, Any] = {}
-    for run in runs.values():
+    for name, run in runs.items():
         row = run.trace
         if not row["venue_prints"]:
             continue
@@ -622,7 +622,9 @@ def run_night_scenarios() -> dict[str, Any]:
                 )
             else:
                 day["resolved_overnight_break_count"] += 1
-        day["messages"].extend(row.get("messages", []))
+        day["messages"].extend(
+            {**message, "scenario": name} for message in row.get("messages", [])
+        )
     dates["2026-12-07"]["start_of_day_margin"] = rows["h"]["start_of_day_margin"]
     return {
         "schema_version": "atreides.night/1",

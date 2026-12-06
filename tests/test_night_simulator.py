@@ -158,6 +158,10 @@ def test_trade_date_projection_counts_actual_engine_prints(night: dict[str, Any]
     assert night["trade_dates"]["2026-12-07"]["resolved_overnight_break_count"] == 1, (
         "NIGHT_RESOLUTION_COUNT"
     )
+    assert {
+        message.get("scenario")
+        for message in night["trade_dates"]["2026-12-07"]["messages"]
+    } == {"a", "d_detective", "e", "h_2300", "h_0330"}, "NIGHT_MESSAGE_SCENARIO_LINEAGE"
 
 
 def test_night_publication_cannot_overwrite_existing_version(tmp_path, monkeypatch) -> None:
