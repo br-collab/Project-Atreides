@@ -527,8 +527,9 @@ Run every night row, including both missing-relationship paths, from the reposit
 uv run --extra dev python -m simulator.night
 ```
 
-The deterministic output contains venue-stated trade and settlement dates, sealed
-market-access decisions, execution prints, posted books, clearing responses,
+The deterministic output contains venue-stated trade dates and calculated
+settlement dates, market-access decisions tied to sealed orders, execution prints,
+posted books, clearing responses,
 owned break histories, sender Good Night Messages, and confirmations with zoned
 execution times. Its active-order starting point is stage 5; this separate set
 does not promote a night trade into the accepted golden path.
