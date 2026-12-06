@@ -218,3 +218,31 @@ def test_night_money_path_conserves_generated_execution_and_break_exposure(
         "NIGHT_GENERATED_BREAK_EXPOSURE"
     )
     verify_night_invariants({"generated": row})
+
+
+def test_open_break_projection_reads_unresolved_engine_records(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from atreides.clearing.trade_capture import TradeCaptureEmulator
+
+    original_submit = TradeCaptureEmulator.submit
+
+    def withhold_resubmission(engine: TradeCaptureEmulator, *args: Any, **kwargs: Any) -> Any:
+        # Preserve the actual first rejection and its open break instead of resolving it.
+        if engine.relationship_breaks:
+            return engine.results[-1]
+        return original_submit(engine, *args, **kwargs)
+
+    monkeypatch.setattr(TradeCaptureEmulator, "submit", withhold_resubmission)
+    pack = run_night_scenarios()
+    broken = pack["rows"]["d_detective"]["breaks"][0]
+    assert broken["resolution"] == "OPEN", "NIGHT_OPEN_BREAK_FROM_ENGINE"
+    assert not pack["rows"]["d_detective"]["clearing"][-1]["guaranteed"], (
+        "NIGHT_OPEN_BREAK_NOT_GUARANTEED"
+    )
+    day = pack["trade_dates"]["2026-12-07"]
+    assert day["open_overnight_break_count"] == 1, "NIGHT_OPEN_BREAK_COUNT"
+    assert Decimal(day["open_overnight_exposure"]) == broken["exposure"] == Decimal(1000), (
+        "NIGHT_OPEN_BREAK_EXPOSURE"
+    )
+    assert day["resolved_overnight_break_count"] == 0, "NIGHT_OPEN_BREAK_NOT_RESOLVED"
