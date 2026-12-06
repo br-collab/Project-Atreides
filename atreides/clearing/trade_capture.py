@@ -97,8 +97,10 @@ class TradeCaptureEmulator:
     ) -> None:
         self._table = SessionTable.load()
         self._calendar = self._table.calendar
+        self._now = self._aware(now)
+        opening_calendar_date = self._now.astimezone(ZoneInfo(self._table.timezone)).date()
         if not opening_processing_dates or any(
-            not sender or not self._calendar.is_business_day(day)
+            not sender or not self._calendar.is_business_day(day) or day > opening_calendar_date
             for sender, day in opening_processing_dates.items()
         ):
             raise ValueError("CLEARING_OPENING_STATE requires named senders and business dates")
@@ -107,7 +109,6 @@ class TradeCaptureEmulator:
         self._messages: list[GoodNightMessage] = []
         self._results: list[TradeCaptureResult] = []
         self._accepted: dict[str, tuple[str, str | None, TradeCaptureResult]] = {}
-        self._now = self._aware(now)
 
     @staticmethod
     def _aware(now: datetime) -> datetime:

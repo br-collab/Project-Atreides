@@ -174,12 +174,24 @@ def test_clock_and_sender_authority_cannot_be_overridden_by_submission():
 def test_next_date_opening_boundary_and_holiday(at, trade_day, expected):
     m = api()
     trade = m.StatedExecution("SYNTHETIC-TRADE", trade_day, "OVERNIGHT", "NASDAQ-OVERNIGHT-21")
+    opening = date(2026, 12, 24) if trade_day == date(2026, 12, 28) else date(2026, 12, 7)
     capture = m.TradeCaptureEmulator(
         venue_tape=SimpleNamespace(read=lambda trade_id: trade),
-        opening_processing_dates={"SYNTHETIC-SENDER": trade_day},
+        opening_processing_dates={"SYNTHETIC-SENDER": opening},
         now=at,
     )
+    capture.close_sender("SYNTHETIC-SENDER", processing_date=opening)
     result = capture.submit(
         "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT"
     )
     assert result.accepted is expected, "NEXT_DATE_OPENING must respect 20:00 and holiday exclusion"
+
+
+def test_opening_state_cannot_preassign_a_future_processing_date_without_message():
+    m = api()
+    with pytest.raises(ValueError, match="CLEARING_OPENING_STATE"):
+        m.TradeCaptureEmulator(
+            venue_tape=SimpleNamespace(read=lambda trade_id: None),
+            opening_processing_dates={"SYNTHETIC-SENDER": date(2026, 12, 7)},
+            now=datetime(2026, 12, 6, 21, 5, tzinfo=ZoneInfo("America/New_York")),
+        )
