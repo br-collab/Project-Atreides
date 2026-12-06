@@ -1,0 +1,12 @@
+{
+  "bytes": 12835,
+  "citation": "Nasdaq Post Trade 23/5 Hours FAQ",
+  "ecfr_up_to_date_as_of": null,
+  "extraction": "Complete web reader PDF text; contiguous line coverage verified; checksum identifies extracted UTF-8 text, not original PDF bytes.",
+  "label": "GUIDANCE",
+  "latest_amendment_date": null,
+  "retrieval_dtg": "202612061715",
+  "sha256": "bf24ec9711d916a6ba77d1228da3c605fb48d9a721d6afc53035ff37cc39e3ca",
+  "source_id": "nasdaq-post-trade-23-5-faq",
+  "url": "https://www.nasdaq.com/docs/post-trade-23/5-faq"
+}

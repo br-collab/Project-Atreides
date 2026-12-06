@@ -1,0 +1,12 @@
+{
+  "bytes": 80233,
+  "citation": "SEC Release 34-105587; SR-CboeEDGX-2026-019",
+  "ecfr_up_to_date_as_of": null,
+  "extraction": "Complete web reader PDF text; contiguous line coverage verified; checksum identifies extracted UTF-8 text, not original PDF bytes.",
+  "label": "RULE",
+  "latest_amendment_date": null,
+  "retrieval_dtg": "202612061715",
+  "sha256": "259d80e4c9c5f398b861a58c6e9f76b17cae8a98abbefe6a3c25b5562bd1ed32",
+  "source_id": "sec-34-105587",
+  "url": "https://www.sec.gov/files/rules/sro/cboeedgx/2026/34-105587.pdf"
+}

@@ -1,0 +1,12 @@
+{
+  "bytes": 109729,
+  "citation": "SEC Release 34-105199; SR-Nasdaq-2025-109",
+  "ecfr_up_to_date_as_of": null,
+  "extraction": "Complete web reader PDF text; contiguous line coverage verified; checksum identifies extracted UTF-8 text, not original PDF bytes.",
+  "label": "RULE",
+  "latest_amendment_date": null,
+  "retrieval_dtg": "202612061715",
+  "sha256": "f8e761c51b6f00b9b01987a3c38f3cc0cb4760b911425274bd831b9892025944",
+  "source_id": "sec-34-105199",
+  "url": "https://www.sec.gov/files/rules/sro/nasdaq/2026/34-105199.pdf"
+}

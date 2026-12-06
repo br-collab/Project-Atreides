@@ -1,0 +1,12 @@
+{
+  "bytes": 17623,
+  "citation": "SEC Release 34-106042; File 4-631",
+  "ecfr_up_to_date_as_of": null,
+  "extraction": "Complete web reader PDF text; contiguous line coverage verified; checksum identifies extracted UTF-8 text, not original PDF bytes.",
+  "label": "RULE",
+  "latest_amendment_date": null,
+  "retrieval_dtg": "202612061715",
+  "sha256": "64062524ef40a58ecbebcd173393fca20b45e1bc5bd3424f3be244a0b880e0cb",
+  "source_id": "sec-34-106042",
+  "url": "https://www.sec.gov/files/rules/sro/nms/2026/34-106042.pdf"
+}

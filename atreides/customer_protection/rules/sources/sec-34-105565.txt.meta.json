@@ -1,0 +1,12 @@
+{
+  "bytes": 50551,
+  "citation": "SEC Release 34-105565; SR-NSCC-2026-006",
+  "ecfr_up_to_date_as_of": null,
+  "extraction": "Complete web reader PDF text; contiguous line coverage verified; checksum identifies extracted UTF-8 text, not original PDF bytes.",
+  "label": "RULE",
+  "latest_amendment_date": null,
+  "retrieval_dtg": "202612061715",
+  "sha256": "7f2153672fb98afc40287d374d6e72bb4f69026e713a0836d99fceba3b976da0",
+  "source_id": "sec-34-105565",
+  "url": "https://www.sec.gov/files/rules/sro/nscc/2026/34-105565.pdf"
+}

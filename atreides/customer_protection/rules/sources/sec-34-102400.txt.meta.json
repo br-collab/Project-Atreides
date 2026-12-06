@@ -1,0 +1,12 @@
+{
+  "bytes": 39458,
+  "citation": "SEC Release 34-102400; SR-NYSEARCA-2024-89",
+  "ecfr_up_to_date_as_of": null,
+  "extraction": "Complete web reader PDF text; all 499 lines verified; checksum identifies extracted UTF-8 text, not original PDF bytes.",
+  "label": "RULE",
+  "latest_amendment_date": null,
+  "retrieval_dtg": "202612061716",
+  "sha256": "685677804713a91992a58712378a0ac19714a55b669d0996993962a287f77245",
+  "source_id": "sec-34-102400",
+  "url": "https://www.sec.gov/files/rules/sro/nysearca/2025/34-102400.pdf"
+}
