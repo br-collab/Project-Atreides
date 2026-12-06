@@ -280,3 +280,36 @@ def test_night_pack_confirmation_reads_real_execution_and_books(night: dict[str,
     assert confirmation["book_entry_id"] == row["books"][0]["entry_id"], (
         "NIGHT_CONFIRMATION_BOOK_LINEAGE"
     )
+
+
+def test_night_modules_have_no_network_imports() -> None:
+    import ast
+    import importlib.util
+    from pathlib import Path
+
+    modules = (
+        "simulator.night",
+        "atreides.clearing.trade_capture",
+        "atreides.reference_data",
+        "atreides.client_reporting",
+        "lc.session_access",
+        "lc.market_access",
+        "lc.obligation",
+        "emulators.market_data",
+        "emulators.venue",
+    )
+    forbidden = {"urllib", "http", "socket", "requests", "httpx", "aiohttp", "smtplib"}
+    for name in modules:
+        spec = importlib.util.find_spec(name)
+        assert spec is not None and spec.origin, f"NIGHT_OFFLINE_MODULE_PRESENT: {name}"
+        tree = ast.parse(Path(spec.origin).read_text())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imports = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom):
+                imports = [node.module or ""]
+            else:
+                continue
+            assert not any(item.split(".")[0] in forbidden for item in imports), (
+                f"NIGHT_OFFLINE_BOUNDARY: {name}:{node.lineno} imports {imports}"
+            )
