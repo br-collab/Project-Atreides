@@ -6,6 +6,9 @@ resolution-markers = [
     "python_full_version < '3.15'",
 ]
 
+[manifest]
+overrides = [{ name = "cannae-kernel", git = "https://github.com/br-collab/cannae-kernel.git?rev=ec6affdf06ad7eff28de91a3ec333ad1a55d366e" }]
+
 [[package]]
 name = "annotated-types"
 version = "0.8.0"
@@ -108,7 +111,7 @@ dev = [
 requires-dist = [
     { name = "boto3", marker = "extra == 'dev'", specifier = ">=1.35,<2.0" },
     { name = "boto3-stubs", extras = ["s3"], marker = "extra == 'dev'", specifier = ">=1.35,<2.0" },
-    { name = "cannae-kernel", git = "https://github.com/br-collab/cannae-kernel.git?rev=5ea352e5ce9234370398c4a6f243ba58c79fc1e4" },
+    { name = "cannae-kernel", git = "https://github.com/br-collab/cannae-kernel.git?rev=ec6affdf06ad7eff28de91a3ec333ad1a55d366e" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
     { name = "legiones-cannenses", marker = "extra == 'dev'", git = "https://github.com/br-collab/L.C..git?rev=c89b67c2c096419453f4bd2ec8386c116e0cdbdb" },
@@ -182,7 +185,7 @@ wheels = [
 [[package]]
 name = "cannae-kernel"
 version = "3.0.6"
-source = { git = "https://github.com/br-collab/cannae-kernel.git?rev=5ea352e5ce9234370398c4a6f243ba58c79fc1e4#5ea352e5ce9234370398c4a6f243ba58c79fc1e4" }
+source = { git = "https://github.com/br-collab/cannae-kernel.git?rev=ec6affdf06ad7eff28de91a3ec333ad1a55d366e#ec6affdf06ad7eff28de91a3ec333ad1a55d366e" }
 dependencies = [
     { name = "cryptography" },
     { name = "pydantic" },

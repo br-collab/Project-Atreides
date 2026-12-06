@@ -82,3 +82,114 @@ def test_nyse_2028_calendar_from_the_exchange_announcement() -> None:
     assert calendar.session_close(date(2028, 11, 24)) == time(13, 0)
     assert calendar.session_close(date(2028, 12, 22)) == time(16, 0)
     assert calendar.add_business_days(date(2027, 12, 31), 1) == date(2028, 1, 3)
+
+
+def test_night_session_rows_are_pinned_and_calendar_v1_is_preserved() -> None:
+    import hashlib
+    from pathlib import Path
+
+    from atreides.deadlines import calendar as module
+
+    assert hasattr(module, "SessionTable"), "SESSION_TABLE requires a verified version 2 reader"
+    table = module.SessionTable.load()
+    assert {row.venue_family for row in table.rows} == {"NASDAQ", "NYSE_ARCA", "CBOE_EDGX"}
+    assert {row.session for row in table.rows} == {
+        "PRE_MARKET",
+        "REGULAR",
+        "POST_MARKET",
+        "OVERNIGHT",
+    }
+    assert all(row.sources for row in table.rows), (
+        "SESSION_SOURCE every row needs pinned primary text"
+    )
+    assert table.calendar.is_business_day(date(2026, 12, 7))
+    assert not table.calendar.is_business_day(date(2026, 12, 25))
+    assert all(row.order_types == ("LIMIT",) for row in table.rows if row.session == "OVERNIGHT")
+    assert all(
+        row.band_rule_ref == "LULD_OVERNIGHT_PHASE_1"
+        for row in table.rows
+        if row.session == "OVERNIGHT"
+    )
+    old = Path(module.__file__).with_name("calendars") / "us_equities.json"
+    assert (
+        hashlib.sha256(old.read_bytes()).hexdigest()
+        == "915505a3abb8324e7e959b8ab04b153920a30179a506d0de7e114d3fd14c5241"
+    ), "CALENDAR_V1_IMMUTABLE"
+
+
+def test_session_source_cannot_omit_checksum() -> None:
+    from atreides.deadlines import calendar as module
+
+    assert hasattr(module, "PinnedSessionSource"), "SESSION_SOURCE requires checksum validation"
+    with pytest.raises(ValueError, match="sha256"):
+        module.PinnedSessionSource(source_id="sec-34-105565", quote="overnight trading sessions.")
+
+
+def test_session_loader_refuses_changed_primary_bytes(monkeypatch) -> None:
+    from pathlib import Path
+
+    from atreides.deadlines.calendar import SessionTable
+
+    original = Path.read_bytes
+
+    def corrupt_source(path: Path) -> bytes:
+        data = original(path)
+        return data + b"\n" if path.name == "sec-34-105199.txt" else data
+
+    monkeypatch.setattr(Path, "read_bytes", corrupt_source)
+    try:
+        SessionTable.load()
+    except ValueError as error:
+        assert "SESSION_SOURCE checksum mismatch" in str(error)
+    else:
+        pytest.fail("SESSION_SOURCE accepted bytes that disagree with their pinned checksum")
+
+
+def test_overnight_band_parameters_follow_the_dual_reference_primary_text() -> None:
+    from datetime import time
+
+    from atreides.deadlines.calendar import SessionTable
+
+    rule = SessionTable.load().band_rules[0]
+    assert rule.percentage == "0.20", "OVERNIGHT_BAND must use the pinned percentage"
+    assert rule.last_round_lot_reference_time == time(19, 45), (
+        "OVERNIGHT_BAND must use 19:45, not the provisional 19:30"
+    )
+    assert (rule.low_close_minimum_offset, rule.other_minimum_offset) == ("1.00", "3.00")
+    assert rule.leverage_adjusted and not rule.automatic_pause_at_band
+    assert rule.reject_during_regulatory_halt
+    quote = " ".join(rule.sources[0].quote.split())
+    assert "two reference prices" in quote and "7:45 p.m." in quote
+
+
+def test_edgx_early_close_rows_use_the_pinned_approval_hours() -> None:
+    from datetime import time
+
+    from atreides.deadlines.calendar import SessionTable
+
+    rows = [row for row in SessionTable.load().rows if getattr(row, "early_close_only", False)]
+    assert [(row.venue_family, row.session, row.open, row.close) for row in rows] == [
+        ("CBOE_EDGX", "REGULAR", time(9, 30), time(13)),
+        ("CBOE_EDGX", "POST_MARKET", time(13), time(17)),
+    ], "EDGX_PINNED_EARLY_CLOSE"
+
+
+def test_edgx_unknown_calendar_row_is_only_the_common_regular_interval() -> None:
+    from datetime import time
+
+    from atreides.deadlines.calendar import SessionTable
+
+    rows = [
+        row
+        for row in SessionTable.load().rows
+        if getattr(row, "early_calendar_unknown_only", False)
+    ]
+    assert len(rows) == 1, "EDGX_COMMON_INTERVAL_AUTHORITY"
+    row = rows[0]
+    assert (row.venue_family, row.session, row.open, row.close) == (
+        "CBOE_EDGX",
+        "REGULAR",
+        time(9, 30),
+        time(13),
+    ), "EDGX_COMMON_REGULAR_INTERVAL"
+    assert not row.early_close_only and row.sources, "EDGX_COMMON_INTERVAL_PROVENANCE"

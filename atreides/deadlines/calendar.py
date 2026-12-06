@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, time, timedelta
 from enum import StrEnum
 from pathlib import Path
-from typing import Protocol, Self
+from typing import Literal, Protocol, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -146,3 +146,106 @@ class MarketCalendar:
             if self.is_business_day(cursor):
                 total += 1
         return total
+
+
+class PinnedSessionSource(BaseModel):
+    """A primary-text citation, verified before a session table can be used."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    source_id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]+$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    quote: str = Field(min_length=1)
+
+
+class SessionRow(BaseModel):
+    """One half-open local-time interval; only venue authorities apply it to a clock.
+
+    Overnight is split at midnight so each row states one calendar-day offset.
+    No downstream gate is allowed to reconstruct a date from this interval.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    row_id: str = Field(min_length=1)
+    venue_family: Literal["NASDAQ", "NYSE_ARCA", "CBOE_EDGX"]
+    session: Literal["PRE_MARKET", "REGULAR", "POST_MARKET", "OVERNIGHT"]
+    open: time
+    close: time
+    close_next_day: bool = False
+    early_close_only: bool = False
+    early_calendar_unknown_only: bool = False
+    trade_date_offset: Literal[0, 1]
+    order_types: tuple[Literal["LIMIT", "MARKET"], ...] = Field(min_length=1)
+    band_rule_ref: str | None
+    requires_business_trade_date: Literal[True]
+    sources: tuple[PinnedSessionSource, ...] = Field(min_length=1)
+    status: Literal["VERIFIED", "TO_VERIFY_AGAINST_PRIMARY_TEXT"]
+    note: str = ""
+
+
+class OvernightBandRule(BaseModel):
+    """Parameters read from SEC Release 34-106042, pages 4-5.
+
+    The text requires two reference prices, 20 percent, dollar minimum offsets,
+    leverage adjustments, no automatic pause at a band, and respect for halts.
+    Calculations belong to market access, not this calendar-data reader.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    rule_id: Literal["LULD_OVERNIGHT_PHASE_1"]
+    percentage: str
+    last_round_lot_reference_time: time
+    low_close_threshold: str
+    low_close_minimum_offset: str
+    other_minimum_offset: str
+    leverage_adjusted: Literal[True]
+    protected_open: time
+    protected_close: time
+    automatic_pause_at_band: Literal[False]
+    reject_during_regulatory_halt: Literal[True]
+    sources: tuple[PinnedSessionSource, ...] = Field(min_length=1)
+
+
+class SessionTable(_CalendarFile):
+    """Version 2 calendar data with source-verified venue session rows.
+
+    The old version 1 file remains the default for existing publications. This
+    explicit loader is the source of truth for new night-session consumers.
+    """
+
+    schema_version: Literal["atreides.market_calendar/2"]
+    timezone: Literal["America/New_York"]
+    rows: tuple[SessionRow, ...] = Field(min_length=1)
+    band_rules: tuple[OvernightBandRule, ...] = Field(min_length=1)
+    unverified: tuple[str, ...] = ()
+
+    @property
+    def calendar(self) -> MarketCalendar:
+        return MarketCalendar(self)
+
+    @classmethod
+    def load(cls) -> Self:
+        import hashlib
+        import json
+
+        path = Path(__file__).with_name("calendars") / "us_equities_v2.json"
+        table = cls.model_validate_json(path.read_bytes())
+        source_root = Path(__file__).parents[1] / "customer_protection/rules/sources"
+        citations = [source for row in table.rows for source in row.sources]
+        citations.extend(source for rule in table.band_rules for source in rule.sources)
+        for citation in citations:
+            source = source_root / f"{citation.source_id}.txt"
+            data = source.read_bytes()
+            metadata = json.loads(source.with_suffix(".txt.meta.json").read_bytes())
+            actual = hashlib.sha256(data).hexdigest()
+            sidecar = source.with_suffix(".txt.sha256").read_text().split()[0]
+            if actual != citation.sha256 or actual != metadata["sha256"] or actual != sidecar:
+                raise ValueError(f"SESSION_SOURCE checksum mismatch: {citation.source_id}")
+            if " ".join(citation.quote.split()) not in " ".join(data.decode().split()):
+                raise ValueError(f"SESSION_SOURCE quotation absent: {citation.source_id}")
+        row_ids = [row.row_id for row in table.rows]
+        if len(set(row_ids)) != len(row_ids):
+            raise ValueError("SESSION_TABLE duplicate row identifier")
+        rule_ids = {rule.rule_id for rule in table.band_rules}
+        if any(row.band_rule_ref and row.band_rule_ref not in rule_ids for row in table.rows):
+            raise ValueError("SESSION_TABLE missing band rule")
+        return table

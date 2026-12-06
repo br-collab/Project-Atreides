@@ -62,6 +62,22 @@ MOVED_PRICES = {"ACME": Decimal(30), "PENNY": Decimal(4)}
 FIRM_PARTICIPANT_ID = "SYNTHETIC-FIRM-PARTICIPANT"
 
 
+# SEC 34-105565, p9: "confirming the conclusion of trading activity for the
+# current Trade Processing Date (i.e., the “Good Night Message”)."
+US_EQUITIES_MARKET_PROFILE = MarketProfile(
+    market_id="NSCC_CNS_SYNTHETIC",
+    settlement_cycle_days=1,
+    close_out_regime=CloseOutRegime.MANDATORY_DEADLINE,
+    close_out_deadline_days=1,
+    processing_date_rule=ProcessingDateRule.SESSION_CLOSURE_MESSAGE,
+    session_closure_message="Good Night Message",
+    provenance=(
+        "SEC 34-105565 p9; sha256:"
+        "7f2153672fb98afc40287d374d6e72bb4f69026e713a0836d99fceba3b976da0; synthetic profile"
+    ),
+)
+
+
 def _json(value: BaseModel | dict[str, object]) -> bytes:
     if isinstance(value, BaseModel):
         value = value.model_dump(mode="json")
@@ -388,21 +404,18 @@ def build_equities_publications(taken_at: datetime) -> dict[str, bytes]:
             protection_inputs.control, rules
         ).model_dump(mode="json"),
     }
-    profile = MarketProfile(
-        market_id="NSCC_CNS_SYNTHETIC",
-        settlement_cycle_days=1,
-        close_out_regime=CloseOutRegime.MANDATORY_DEADLINE,
-        close_out_deadline_days=1,
-        processing_date_rule=ProcessingDateRule.FIXED_CYCLE_FROM_TRADE_DATE,
-        provenance="synthetic EQ-1B NSCC profile",
-    )
+    profile = US_EQUITIES_MARKET_PROFILE
     net = net_positions(
         (("ACME", Decimal(-10)),), market_id=profile.market_id, settlement_date_offset_days=1
     )
     cns = settle_net_position(
-        net[0], profile, allocated_quantity=Decimal(-5),
-        signed_cash=Decimal(500), allocated_cash=Decimal(250),
-        settlement_date=taken_at.date(), as_of_date=calendar.add_business_days(taken_at.date(), 1),
+        net[0],
+        profile,
+        allocated_quantity=Decimal(-5),
+        signed_cash=Decimal(500),
+        allocated_cash=Decimal(250),
+        settlement_date=taken_at.date(),
+        as_of_date=calendar.add_business_days(taken_at.date(), 1),
         calendar=calendar,
     )
     rule_204 = assess_rule_204(
