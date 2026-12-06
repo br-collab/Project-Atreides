@@ -2,11 +2,13 @@
 
 import copy
 import json
+from decimal import Decimal
 from typing import Any
 
 import pytest
+from lc.events import OrderType
 
-from simulator.night import run_night_scenarios, verify_night_invariants
+from simulator.night import _trade, run_night_scenarios, verify_night_invariants
 
 
 @pytest.fixture(scope="module")
@@ -37,8 +39,15 @@ def test_dates_books_and_weekend_settlement(night: dict[str, Any]) -> None:
         ("g", "VENUE_SESSION"),
     ],
 )
-def test_refusals_precede_the_venue(night: dict[str, Any], row: str, code: str) -> None:
-    result = night["rows"][row]
+def test_refusals_precede_the_venue(row: str, code: str) -> None:
+    # Each refusal runs alone, so an unrelated later refusal cannot mask a bypass.
+    result = _trade(
+        20,
+        instant="2026-12-24T21:05:00-05:00" if row == "g" else "2026-12-06T21:05:00-05:00",
+        kind=OrderType.MARKET if row == "b" else OrderType.LIMIT,
+        price=Decimal(121) if row == "c" else Decimal(100),
+        account="SYN-NIGHT-DAY-QSR" if row == "d_preventive" else "SYN-NIGHT-QSR",
+    ).trace
     assert not result["venue_prints"] and not result["books"] and not result["clearing"], (
         "NIGHT_PREVENTIVE_NO_EXECUTION"
     )
@@ -126,4 +135,16 @@ def test_close_invariants_detect_independent_corruption(
 def test_seeded_night_figures_replay(night: dict[str, Any]) -> None:
     assert json.loads(json.dumps(run_night_scenarios(), default=str)) == night, (
         "NIGHT_DETERMINISTIC_REPLAY"
+    )
+
+
+def test_trade_date_projection_counts_actual_engine_prints(night: dict[str, Any]) -> None:
+    assert night["trade_dates"]["2026-12-07"]["trades_by_session"] == {"OVERNIGHT": 5}, (
+        "NIGHT_SESSION_COUNT"
+    )
+    assert night["trade_dates"]["2026-12-11"]["trades_by_session"] == {"OVERNIGHT": 1}, (
+        "NIGHT_THURSDAY_COUNT"
+    )
+    assert night["trade_dates"]["2026-12-07"]["resolved_overnight_break_count"] == 1, (
+        "NIGHT_RESOLUTION_COUNT"
     )

@@ -19,6 +19,7 @@ from cannae_kernel.events import seal
 from cannae_kernel.events import verify as verify_event
 from cannae_kernel.ids import ActorId, IntentId, LifecycleId, OrderId
 from cannae_kernel.signed_attestation import SigningKey, sign_attestation
+from emulators.market_data import SyntheticMarketData  # type: ignore[import-untyped]
 from emulators.settlement import (  # type: ignore[import-untyped]
     RailOutcome,
     SyntheticEntitledMember,
@@ -164,7 +165,7 @@ from simulator.synthetic_attestation_fixture import (
     ensure_synthetic_trust,
 )
 
-START = datetime(2026, 11, 13, 14, tzinfo=UTC)
+START = datetime(2026, 11, 13, 14, 30, tzinfo=UTC)
 ACCOUNT = "SYN-ACCOUNT-GOLDEN001"
 PERSON = "SYN-PERSON-GOLDEN001"
 ISSUE = "SYN-GOLDEN-US-EQUITY"
@@ -1200,7 +1201,9 @@ def run_golden_path(  # noqa: PLR0915
         dsor_records=dsor_count,
         lc_register_length=len(register.events),
     )
-    decision = MarketAccessGate().evaluate(
+    decision = MarketAccessGate(
+        clock=clock, session_authority=VenueEmulator(seed=1), market_data=SyntheticMarketData()
+    ).evaluate(
         ChildRelease(
             order_event=order_event,
             lifecycle_register=register,
