@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "synthetic": true,
-  "taken_at": "2026-12-06T20:40:15.691640Z",
+  "taken_at": "2026-12-06T22:45:57.597936Z",
   "scenarios": [
     {
       "scenario_id": "sc2-control-pass",
