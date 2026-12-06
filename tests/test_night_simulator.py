@@ -6,6 +6,8 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from hypothesis import given, seed, settings
+from hypothesis import strategies as st
 from lc.events import OrderType
 
 from simulator.night import _trade, run_night_scenarios, verify_night_invariants
@@ -177,3 +179,42 @@ def test_night_publication_cannot_overwrite_existing_version(tmp_path, monkeypat
     with pytest.raises(ValueError, match="NIGHT_PUBLICATION_IMMUTABLE"):
         runner.main()
     assert output.read_bytes() == original, "NIGHT_PUBLISHED_BYTES_UNCHANGED"
+
+
+@seed(20261206)
+@settings(max_examples=200, deadline=None)
+@given(quantity=st.integers(min_value=1, max_value=100), cents=st.integers(8000, 12000))
+def test_night_money_path_conserves_generated_execution_and_break_exposure(
+    quantity: int, cents: int,
+) -> None:
+    price = Decimal(cents) / 100
+    run = _trade(
+        500,
+        instant="2026-12-06T21:05:00-05:00",
+        quantity=Decimal(quantity),
+        price=price,
+        withdraw=True,
+    )
+    row = json.loads(json.dumps(run.trace, default=str))
+    assert len(row["venue_prints"]) == 1, "NIGHT_GENERATED_EXECUTION_REQUIRED"
+    printed = row["venue_prints"][0]
+    expected = (Decimal(printed["quantity"]) * Decimal(printed["price"])).quantize(Decimal("0.01"))
+    assert Decimal(row["allocation"]["executed_quantity"]) == Decimal(quantity), (
+        "NIGHT_GENERATED_ALLOCATION_QUANTITY"
+    )
+    assert Decimal(row["allocation"]["executed_consideration"]) == expected, (
+        "NIGHT_GENERATED_ALLOCATION_MONEY"
+    )
+    lines = row["books"][0]["lines"]
+    assert sum(Decimal(line["money"]) for line in lines) == 0, "NIGHT_GENERATED_BALANCED_MONEY"
+    assert sum(Decimal(line["quantity"]) for line in lines) == 0, (
+        "NIGHT_GENERATED_BALANCED_QUANTITY"
+    )
+    customer_cash = sum(
+        Decimal(line["money"]) for line in lines if line["account_type"] == "CUSTOMER_CASH"
+    )
+    assert customer_cash == -expected, "NIGHT_GENERATED_BOOKS_MONEY"
+    assert Decimal(row["breaks_before_resolution"][0]["exposure"]) == expected, (
+        "NIGHT_GENERATED_BREAK_EXPOSURE"
+    )
+    verify_night_invariants({"generated": row})
