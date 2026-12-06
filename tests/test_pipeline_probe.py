@@ -114,13 +114,8 @@ def test_the_extended_hours_scenario_holds_three_answers_at_once() -> None:
     assert trace["margin"]["escalates"] is True
     assert trace["margin"]["priority_rank"] < 60
 
-    # 3. The shares moved and the date they moved for is still open.
-    assert trace["equity"]["settlement"]["disposition"] == "settled_in_full"
-    assert trace["equity"]["position"]["processing_date_offset"] is None
-    assert (
-        trace["equity"]["position"]["settlement_date_follows_from_trade_date"]
-        is False
-    )
-    assert "processing_date_not_established" in {
-        b["code"] for b in trace["equity"]["breaks"]
-    }
+    # NIGHT-1 now gets the position from the same posted books as the night set.
+    assert trace["equity"]["positions"] == {"000000000": "25"}
+    assert trace["start_of_day_margin"]["books_digest"] == trace["equity"]["books_digest"]
+    assert trace["start_of_day_margin"]["amount"] is None
+    assert trace["start_of_day_margin"]["status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT"
