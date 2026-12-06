@@ -289,3 +289,28 @@ def test_rejected_trade_cannot_change_venue_economics_on_resend(
     with pytest.raises(ValueError, match="VENUE_TAPE_CONFLICT"):
         capture.submit("SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT")
     assert capture.relationship_breaks[0].exposure == Decimal(1000), "IMMUTABLE_EXECUTION_EXPOSURE"
+
+
+def test_good_night_resend_resolves_current_date_break_before_guarantee() -> None:
+    prepared = _capture("SYNTHETIC-QSR", "QSR")
+    capture = module.TradeCaptureEmulator(
+        venue_tape=prepared._venue_tape,
+        opening_processing_dates={"SYNTHETIC-SENDER": date(2026, 12, 4)},
+        now=datetime.fromisoformat("2026-12-06T21:05:00-05:00"),
+    )
+    refused = capture.submit(
+        "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT"
+    )
+    assert refused.date_break is not None and not refused.guaranteed
+    capture.close_sender("SYNTHETIC-SENDER", processing_date=date(2026, 12, 4))
+    accepted = capture.submit(
+        "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT"
+    )
+    assert accepted.guaranteed
+    assert hasattr(capture, "date_breaks"), (
+        "DATE_BREAK_RESOLUTION requires owned current break state"
+    )
+    assert len(capture.date_breaks) == 1
+    assert capture.date_breaks[0].resolution == "GOOD_NIGHT_MESSAGE_AND_RESUBMISSION", (
+        "DATE_BREAK_RESOLUTION must precede a guarantee"
+    )

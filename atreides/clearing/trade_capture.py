@@ -173,6 +173,7 @@ class TradeCaptureEmulator:
         self._venue_tape = venue_tape
         self.reporting = ReportingEmulator(venue_tape)
         self._relationship_breaks: dict[str, OvernightRelationshipBreak] = {}
+        self._date_breaks: dict[str, ClearingDateBreak] = {}
         self._seen_executions: dict[str, StatedExecution] = {}
         self._messages: list[GoodNightMessage] = []
         self._results: list[TradeCaptureResult] = []
@@ -196,7 +197,13 @@ class TradeCaptureEmulator:
 
     @property
     def results(self) -> tuple[TradeCaptureResult, ...]:
+        """Immutable submission snapshots; date_breaks exposes current resolution."""
         return tuple(self._results)
+
+    @property
+    def date_breaks(self) -> tuple[ClearingDateBreak, ...]:
+        """Current owned date breaks, including explicit resolved history."""
+        return tuple(self._date_breaks.values())
 
     @property
     def relationship_breaks(self) -> tuple[OvernightRelationshipBreak, ...]:
@@ -296,6 +303,36 @@ class TradeCaptureEmulator:
         self._processing_dates[sender] = following
         return message
 
+    def _date_status(
+        self, trade: StatedExecution, sender: str
+    ) -> tuple[str, bool, ClearingDateBreak | None]:
+        current = self._processing_dates[sender]
+        reason = "ACCEPTED"
+        as_of = False
+        mismatch = None
+        closed = [m.closed_processing_date for m in self._messages if m.sender == sender]
+        if trade.trade_date < current and closed and trade.trade_date <= max(closed):
+            as_of = True
+        elif trade.trade_date != current:
+            reason = "INVALID_TRADE_DATE"
+            mismatch = ClearingDateBreak(trade.trade_id, trade.trade_date, current)
+        # DTCC schedule: "8:00 PM" next-date acceptance, excluding the
+        # night before a non-US trading day. This is the clearing authority.
+        local = self._now.astimezone(ZoneInfo(self._table.timezone))
+        if reason == "ACCEPTED" and current > local.date():
+            tomorrow = local.date() + timedelta(days=1)
+            if local.time() < time(20) or not self._calendar.is_business_day(tomorrow):
+                reason = "NEXT_DATE_NOT_OPEN"
+
+        if mismatch is not None:
+            self._date_breaks[trade.trade_id] = mismatch
+        elif reason == "ACCEPTED" and trade.trade_id in self._date_breaks:
+            self._date_breaks[trade.trade_id] = replace(
+                self._date_breaks[trade.trade_id],
+                resolution="GOOD_NIGHT_MESSAGE_AND_RESUBMISSION",
+            )
+        return reason, as_of, mismatch
+
     def submit(
         self, trade_id: str, *, sender: str, session_identifier: str | None
     ) -> TradeCaptureResult:
@@ -330,19 +367,7 @@ class TradeCaptureEmulator:
         elif session_identifier is not None and session_identifier != trade.session:
             reason = "INVALID_SESSION_IDENTIFIER"
         else:
-            closed = [m.closed_processing_date for m in self._messages if m.sender == sender]
-            if trade.trade_date < current and closed and trade.trade_date <= max(closed):
-                as_of = True
-            elif trade.trade_date != current:
-                reason = "INVALID_TRADE_DATE"
-                mismatch = ClearingDateBreak(trade_id, trade.trade_date, current)
-            # DTCC schedule: "8:00 PM" next-date acceptance, excluding the
-            # night before a non-US trading day. This is the clearing authority.
-            local = self._now.astimezone(ZoneInfo(self._table.timezone))
-            if reason == "ACCEPTED" and current > local.date():
-                tomorrow = local.date() + timedelta(days=1)
-                if local.time() < time(20) or not self._calendar.is_business_day(tomorrow):
-                    reason = "NEXT_DATE_NOT_OPEN"
+            reason, as_of, mismatch = self._date_status(trade, sender)
         relationship_source = relationship_break_id = None
         if reason == "ACCEPTED":
             reason, relationship_source, relationship_break_id = self._relationship(trade)
