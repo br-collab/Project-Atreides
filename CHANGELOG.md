@@ -90,6 +90,14 @@ difference. Customer profile and recommendation share one golden path test. One 
 run-level test yet and is an exception with its owner: stock loan to register, owed by PS-4A.
 WSP register version 1.2.0.
 
+## 1.4.0 - 6 Dec 2026
+
+Pin the Depository Trust & Clearing Corporation trade-capture FAQ and processing schedule,
+and the Financial Industry Regulatory Authority notice and reminder, as guidance with source
+checksums and retrieval metadata. Record unavailable NIGHT-1 binding sources as
+TO_VERIFY_AGAINST_PRIMARY_TEXT in the existing readiness assessment. The dependent night
+controls and simulator remain blocked; this version adds no overnight execution or clearing.
+
 ## 1.3.0 - 18 Nov 2026
 
 Correct securities-count sign convention and make the clean five-day firm reconciliation run
