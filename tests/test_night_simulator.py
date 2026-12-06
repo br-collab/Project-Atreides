@@ -246,3 +246,17 @@ def test_open_break_projection_reads_unresolved_engine_records(
         "NIGHT_OPEN_BREAK_EXPOSURE"
     )
     assert day["resolved_overnight_break_count"] == 0, "NIGHT_OPEN_BREAK_NOT_RESOLVED"
+
+
+def test_published_night_pack_matches_fresh_engine_output(night: dict[str, Any]) -> None:
+    from pathlib import Path
+
+    day, version = night["pack_version"].rsplit(".", 1)
+    path = (
+        Path(__file__).parents[1]
+        / "simulator/publication"
+        / f"night-{day}-v{version}"
+        / "evidence-pack.json"
+    )
+    assert path.is_file(), "NIGHT_PUBLISHED_ENGINE_REPLAY: dated pack is absent"
+    assert json.loads(path.read_bytes()) == night, "NIGHT_PUBLISHED_ENGINE_REPLAY"

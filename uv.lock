@@ -114,7 +114,7 @@ requires-dist = [
     { name = "cannae-kernel", git = "https://github.com/br-collab/cannae-kernel.git?rev=ec6affdf06ad7eff28de91a3ec333ad1a55d366e" },
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "hypothesis", marker = "extra == 'dev'", specifier = ">=6.100" },
-    { name = "legiones-cannenses", marker = "extra == 'dev'", git = "https://github.com/br-collab/L.C..git?rev=c89b67c2c096419453f4bd2ec8386c116e0cdbdb" },
+    { name = "legiones-cannenses", marker = "extra == 'dev'", git = "https://github.com/br-collab/L.C..git?rev=67cc1ff4e44737834459f29337ed6353381eba0d" },
     { name = "lxml", marker = "extra == 'dev'", specifier = ">=5.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.9" },
     { name = "pyarrow", marker = "extra == 'dev'", specifier = ">=23.0.1,<27" },
@@ -590,8 +590,8 @@ wheels = [
 
 [[package]]
 name = "legiones-cannenses"
-version = "1.3.0"
-source = { git = "https://github.com/br-collab/L.C..git?rev=c89b67c2c096419453f4bd2ec8386c116e0cdbdb#c89b67c2c096419453f4bd2ec8386c116e0cdbdb" }
+version = "1.3.1"
+source = { git = "https://github.com/br-collab/L.C..git?rev=67cc1ff4e44737834459f29337ed6353381eba0d#67cc1ff4e44737834459f29337ed6353381eba0d" }
 dependencies = [
     { name = "cannae-kernel" },
     { name = "cryptography" },
