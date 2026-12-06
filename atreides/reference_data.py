@@ -82,8 +82,9 @@ class OvernightRelationshipRegister:
     provide relationship rows, confirmation claims or an alternative file path.
     """
 
-    def __init__(self) -> None:
-        raw = _RELATIONSHIP_PUBLICATION.read_bytes()
+    def __init__(self, *, publication_path: Path | None = None) -> None:
+        # Selected once by the simulation composition root, never by submit().
+        raw = (publication_path or _RELATIONSHIP_PUBLICATION).read_bytes()
         self._publication = _RelationshipPublication.model_validate_json(raw)
         self.sha256 = hashlib.sha256(raw).hexdigest()
         folder = Path(__file__).parent / "customer_protection/rules/sources"

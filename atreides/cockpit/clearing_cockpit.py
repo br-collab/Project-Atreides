@@ -52,6 +52,7 @@ import hashlib
 import json
 import uuid
 from collections.abc import Callable, Mapping
+from dataclasses import asdict
 from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -73,6 +74,7 @@ from atreides.agents.tier1.outputs import (
     SettlementTaskingRecord,
 )
 from atreides.api import emit_settlement, validate_settlement
+from atreides.clearing.trade_capture import TradeCaptureEmulator
 from atreides.contracts import DSORLineageStub
 from atreides.contracts.dsor_stub import CAOMTier
 from atreides.dsor import DSORStore
@@ -332,9 +334,7 @@ class InstructionPackage(_Frozen):
             )
         return value
 
-    def model_copy(
-        self, *, update: Mapping[str, Any] | None = None, deep: bool = False
-    ) -> Self:
+    def model_copy(self, *, update: Mapping[str, Any] | None = None, deep: bool = False) -> Self:
         """Copy with validation, so an update cannot produce a submission."""
         if not update:
             return super().model_copy(deep=deep)
@@ -383,6 +383,7 @@ class BreakTicket(_Frozen):
     dsor_record_id: UUID | None
     raised_at: datetime
     status: Literal["OPEN_ON_WORKBENCH"] = "OPEN_ON_WORKBENCH"
+    priority_rank: int = Field(default=100, exclude_if=lambda value: value == 100)
 
 
 # ---------------------------------------------------------------------------
@@ -413,6 +414,7 @@ class ClearingCockpit:
         caom_mode: str = "CAOM-001",
         escalation_register: EscalationRegister | None = None,
         halt: Callable[[], HaltContext | None] | None = None,
+        night_capture: TradeCaptureEmulator | None = None,
     ) -> None:
         """``halt`` supplies the kernel halt context in force (ATR-I-06).
 
@@ -428,6 +430,7 @@ class ClearingCockpit:
         self._threshold = material_magnitude_threshold
         self._halt_check = halt_check
         self._halt = halt
+        self._night_capture = night_capture
         self._doctrine_version = doctrine_version
         self._caom_mode = caom_mode
 
@@ -876,7 +879,27 @@ class ClearingCockpit:
     @property
     def workbench(self) -> list[BreakTicket]:
         """Open break tickets routed to the workbench."""
-        return list(self._workbench)
+        # Read through to the clearing owner; never copy its mutable resolution state.
+        # Synthetic firm ordering policy: unguaranteed exposure precedes routine costs.
+        night = (
+            []
+            if self._night_capture is None
+            else [
+                BreakTicket(
+                    break_id=broken.break_id,
+                    operation_id=uuid.uuid5(uuid.NAMESPACE_URL, broken.trade_id),
+                    regime=PortalRegime.CCP,
+                    leg=BreakLeg.RISK_CONTROL,
+                    detail=json.dumps(asdict(broken), default=str, sort_keys=True),
+                    dsor_record_id=None,
+                    raised_at=broken.opened_at,
+                    priority_rank=10,
+                )
+                for broken in self._night_capture.relationship_breaks
+                if broken.resolution == "OPEN"
+            ]
+        )
+        return sorted([*self._workbench, *night], key=lambda ticket: ticket.priority_rank)
 
     @property
     def escalations(self) -> EscalationRegister:

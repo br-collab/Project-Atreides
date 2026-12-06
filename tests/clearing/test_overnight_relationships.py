@@ -314,3 +314,86 @@ def test_good_night_resend_resolves_current_date_break_before_guarantee() -> Non
     assert capture.date_breaks[0].resolution == "GOOD_NIGHT_MESSAGE_AND_RESUBMISSION", (
         "DATE_BREAK_RESOLUTION must precede a guarantee"
     )
+
+
+def test_unguaranteed_break_is_live_workbench_priority_above_cost_only() -> None:
+    from uuid import UUID
+
+    from atreides.cockpit.clearing_cockpit import (
+        BreakLeg,
+        BreakTicket,
+        ClearingCockpit,
+        PortalRegime,
+    )
+
+    capture = _capture("SYNTHETIC-DAY-QSR", "QSR")
+    capture.reporting.submit("SYNTHETIC-TRADE")
+    capture.submit("SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT")
+    assert "night_capture" in __import__("inspect").signature(ClearingCockpit).parameters, (
+        "UNGUARANTEED_WORKBENCH"
+    )
+    cockpit = ClearingCockpit(night_capture=capture)
+    cockpit._workbench.append(
+        BreakTicket(
+            break_id="SYNTHETIC-COST-ONLY",
+            operation_id=UUID(int=1),
+            regime=PortalRegime.CCP,
+            leg=BreakLeg.FUNDING,
+            detail="synthetic cost-only investigation",
+            dsor_record_id=None,
+            raised_at=datetime.fromisoformat("2026-12-06T20:00:00-05:00"),
+        )
+    )
+    tickets = cockpit.workbench
+    assert len(tickets) == 2 and tickets[0].break_id == capture.relationship_breaks[0].break_id, (
+        "UNGUARANTEED_WORKBENCH_PRIORITY"
+    )
+    detail = json.loads(tickets[0].detail)
+    assert (
+        detail["owner"]
+        and detail["exposure"] == "1000"
+        and detail["reported"]
+        and not detail["guaranteed"]
+    ), "UNGUARANTEED_WORKBENCH_LINEAGE"
+    # Resolution belongs to the clearing engine; the Workbench reads current state.
+    trade = capture._venue_tape.read("SYNTHETIC-TRADE")
+    capture._venue_tape = SimpleNamespace(read=lambda trade_id: replace(trade, cancelled=True))
+    capture.resolve_cancelled("SYNTHETIC-TRADE")
+    assert [ticket.break_id for ticket in cockpit.workbench] == ["SYNTHETIC-COST-ONLY"], (
+        "WORKBENCH_RESOLUTION_READ_THROUGH"
+    )
+
+
+def test_owned_reference_publisher_changes_between_validation_and_resend(tmp_path: Path) -> None:
+    original = reference_data._RELATIONSHIP_PUBLICATION.read_bytes()
+    owned = tmp_path / "owned-relationships.json"
+    owned.write_bytes(original)
+    base = _capture("SYNTHETIC-QSR", "QSR")
+    capture = module.TradeCaptureEmulator(
+        venue_tape=base._venue_tape,
+        opening_processing_dates={"SYNTHETIC-SENDER": date(2026, 12, 4)},
+        now=datetime.fromisoformat("2026-12-06T21:05:00-05:00"),
+        relationship_reader=lambda: reference_data.OvernightRelationshipRegister(
+            publication_path=owned
+        ),
+    )
+    capture.close_sender("SYNTHETIC-SENDER", processing_date=date(2026, 12, 4))
+    document = json.loads(original)
+    document["relationships"] = [
+        row
+        for row in document["relationships"]
+        if not (row["member"] == "SYNTHETIC-QSR" and row["session"] == "OVERNIGHT")
+    ]
+    owned.write_text(json.dumps(document))
+    capture.reporting.submit("SYNTHETIC-TRADE")
+    rejected = capture.submit(
+        "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT"
+    )
+    assert not rejected.accepted and len(capture.relationship_breaks) == 1, "OWNED_REFERENCE_RELOAD"
+    owned.write_bytes(original)
+    accepted = capture.submit(
+        "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT"
+    )
+    assert accepted.guaranteed and capture.relationship_breaks[0].resolution != "OPEN", (
+        "OWNED_REFERENCE_RESUBMISSION"
+    )

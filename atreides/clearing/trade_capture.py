@@ -22,6 +22,7 @@ and messages here are synthetic; none is an actual NSCC reject code or message.
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
@@ -158,7 +159,12 @@ class TradeCaptureEmulator:
     """
 
     def __init__(
-        self, *, venue_tape: VenueTape, opening_processing_dates: dict[str, date], now: datetime
+        self,
+        *,
+        venue_tape: VenueTape,
+        opening_processing_dates: dict[str, date],
+        now: datetime,
+        relationship_reader: Callable[[], OvernightRelationshipRegister] | None = None,
     ) -> None:
         self._table = SessionTable.load()
         self._calendar = self._table.calendar
@@ -171,6 +177,7 @@ class TradeCaptureEmulator:
             raise ValueError("CLEARING_OPENING_STATE requires named senders and business dates")
         self._processing_dates = dict(opening_processing_dates)
         self._venue_tape = venue_tape
+        self._relationship_reader = relationship_reader or OvernightRelationshipRegister.load
         self.reporting = ReportingEmulator(venue_tape)
         self._relationship_breaks: dict[str, OvernightRelationshipBreak] = {}
         self._date_breaks: dict[str, ClearingDateBreak] = {}
@@ -247,7 +254,7 @@ class TradeCaptureEmulator:
             ):
                 raise ValueError("AGU_EXCLUSION_SOURCE")
             return "ACCEPTED", expected, None
-        register = OvernightRelationshipRegister.load()
+        register = self._relationship_reader()
         row = register.lookup(
             route.member, route.counterparty, route.kind, trade.session, trade.trade_date
         )
