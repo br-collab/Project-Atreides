@@ -1,0 +1,474 @@
+PAGE 1
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+1 
+UNIVERSAL TRADE CAPTURE (UTC) 
+24x5 TRADE PROCESSING FAQ 
+ This document contains frequently asked questions regarding the Universal Trade Capture (UTC) 24x5 trading initiative. For more 
+information about UTC, see the Universal Trade Capture (UTC) section of the Learning Center. 
+GENERAL OVERVIEW  
+1. WHY DID DTCC MAKE CHANGES TO THE TRADE CAPTURE PROCESS?  
+DTCC enhanced the Universal Trade Capture (UTC) platform by offering extended trade capture 
+capabilities to support transaction processing in a 24x5 trading model, improving market accessibility 
+and operational efficiency for market participants. 
+ 
+2. WHAT CHANGED IN UTC? 
+On June 28, 2026, NSCC extended access to U.S. equity markets beyond regular trading hours, 
+supporting 24x5 trade processing. To support overnight trading activities, NSCC increased its trade 
+processing window to support transaction processing 24x5, beginning Sunday at 8:00 PM through 
+Friday at 8:00 PM Eastern Time (ET). 
+ 
+3. WHAT ARE THE BENEFITS OF EXTENDING TRADE HOURS FOR THE TRADE CAPTURE 
+PROCESS? 
+Extending the hours that NSCC can process, and clear trades delivers increased client value by 
+maximizing liquidity and reducing counterparty risk. This enables NSCC to apply its central 
+counterparty guarantee to overnight activity across different time zones for global participants. 
+ 
+4. WHAT ADDITIONAL CONTROLS WERE IMPLEMENTED AS PART OF THE 24X5 TRADE 
+PROCESSING INITIATIVE? 
+With 24x5 trade processing, NSCC introduced the following: 
+• Separate 9A/9B Trading Relationships for the Overnight Session 
+NSCC enhanced its Trading Relationship Management system so members can manage 
+broker dealer locked-in agreements separately for the new overnight session. For 
+Correspondent Clearing (CORR) and Qualified Special Representative (QSR) relationships, 
+members wishing to participate in overnight trading must establish and maintain separate 
+relationships for overnight sessions. These relationships can be established through the 
+Automated Special Representative Facility. 
+• High-Value Trade Threshold 
+UTC contains validation checks to mitigate erroneous trade submissions from entering UTC 
+and being passed to downstream systems. NSCC has the flexibility to set different thresholds 
+for the day sessions and overnight sessions. 
+ 
+5. HOW DO SENDING ENTITIES SUBMIT TRADES DURING 24X5 TRADING HOURS? 
+Sending Entities can continue using existing sending entity or establish a new one. 
+• If you choose to use your existing Sending Entity, NSCC will implement necessary 
+configuration changes on behalf of your firm. No action is required on your part except a 
+PAGE 2
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+2 
+formal confirmation of your intent to participate in the 24x5 trading schedule, which must be 
+submitted to the NSCC Integration team. 
+• If you elect to participate by creating a new Sending Entity, you are required to complete the 
+standard onboarding process applicable to new sending entities, including connectivity setup 
+and testing.
+ 
+ 
+6. WHERE CAN I LEARN MORE ABOUT UTC AND THE 24X5 TRADE PROCESSING 
+INITIATIVE? 
+You can log in to the DTCC Learning Center and access all the UTC resources available to you. 
+UTC resources related to the 24x5 trade processing and upcoming UTC releases are available in 
+the UTC Release section. Additional details can be found on DTCC’s 24x5 Hub on the 
+Transformation site.  
+ 
+UTC PROCESSING 
+7. WHAT DOES A SENDING ENTITY NEED TO DO PRIOR TO SENDING THE NEXT TRADE 
+DATE TRADE? 
+Sending Entities through Financial Information eXchange (FIX) or Message Queue (MQ) must 
+successfully complete the current processing day and balance with UTC before beginning to submit 
+Next Trade Date trades. The Trade Sequence Number (tag 571) must sequentially start at 1 for the 
+next trade date. Additionally, a Sending Entity that is a FIX user must disconnect and then reconnect 
+the FIX engine before submitting trades for the next processing day. This is required so that the 
+Sending Entity can recycle their FIX session following completion of their current processing day.
+ 
+ 
+8. WHEN CAN A SENDING ENTITY START SENDING FOR THE NEXT TRADE DATE? 
+Trade processing for the Next Trade Date begins after 8:00 PM. Any trade received with the Next 
+Trade Date prior to 8:00 PM is rejected. 
+ 
+9. HOW ARE OVERNIGHT TRADES IMPACTED WHEN THE SENDING ENTITY CANNOT 
+COMPLETE CURRENT-DAY PROCESSING BY 8:00 PM ET? 
+If a Sending Entity is unable to successfully close out the current processing day, including sending 
+the Good Night message and balancing with UTC, before the timeframe they want to begin 
+submitting trades for the next trade date, overnight trading submissions may be delayed. For 
+example, if the current day’s processing is completed at 8:30 PM but overnight trades begin at 
+8:00 PM, the Sending Entity must wait until the current processing day is finalized before submitting 
+trades for the next day. 
+ 
+To support overnight trading, Sending Entities have two options: 
+• Continue using the existing Sending Entity: This requires completing the current day’s 
+processing and balancing with UTC before any next-day trades can be submitted.  
+PAGE 3
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+3 
+• Establish a new Sending Entity: This is a standalone connection dedicated to overnight 
+trading. It operates independently and does not impact or depend on the processing status 
+of the existing Sending Entity. 
+ 
+10. WHAT DOWNTIME IS REQUIRED FOR THE FIX ENGINE ON INBOUND CONNECTIONS? 
+From a trade input perspective, Sending Entities set up for 24x5 trading hours can manage their 
+downtime based on their business model. For example, the Sending Entity submits the Good Night 
+message and is in balance for the current processing day by 8:00 PM on March 20. The Sending 
+Entity disconnects from the FIX engine after recycling their FIX sessions and reconnects on March 
+20 at 8:01 PM. The sending market can then begin sending trades immediately to UTC for the next 
+day’s trade date, March 21. If a Sending Entity is not set up for 24x5 trading hours, this process 
+remains unchanged. 
+ 
+11. WHAT DOWNTIME IS REQUIRED FOR THE FIX ENGINE ON OUTBOUND CONNECTIONS? 
+UTC sends the final Good Night message, at approximately 12:00 AM ET, to clearing firms indicating 
+that UTC is closed for the processing day. All outbound FIX engines will disconnect at this time, as 
+per the current process. Clearing firms who receive UTC real-time messages will experience a short 
+pause on output after receiving the Good Night message from UTC. 
+ 
+12. WHAT TIME DOES UTC BEGIN ACCEPTING NEXT TRADE DATE TRADES? 
+UTC is available to begin accepting next day trades starting at 8:00 PM on Sunday and each 
+subsequent valid U.S. business day, Monday through Thursday evening. Next day trades are not 
+accepted the night before a U.S. holiday. For example, since July 4 is a US holiday, UTC will not 
+accept next day trades on July 3. You must send trades for July 5 after 8:00 PM on July 4. 
+ 
+13. DOES A SENDING ENTITY NEED TO PROVIDE THE CLEARING BUSINESS DATE? 
+No, UTC assigns the Clearing Business Date based on the Sending Entity’s processing day. 
+ 
+14. HOW DOES UTC ASSIGN THE NEW FIX TAG CLEARING BUSINESS DATE? 
+For a Regular Way trade, the trade date equals the Clearing Business Date. If submitting Next Trade 
+Date Trades, the clearing business date is also the next day. 
+Type of Trade Trade Date Clearing Business Date Settlement Date 
+Current 7/13/2026 7/13/2026 7/14/2026 
+Next Trade Date 7/14/2026 7/14/2026 7/15/2026 
+ 
+15. DO TRADES SUBMITTED THE NEXT TRADE DATE CONTINUE TO FOLLOW THE 
+CURRENT CONSOLIDATED TRADE SUMMARY (CTS) REPORTING RULES? 
+Yes, CTS reporting rules remain the same. Regular Way trades are reported on the next day’s CTS 
+Cycle 1. If an As-of or cash trade comes in during overnight session, it is reported on the next 
+available CTS cycle. 
+PAGE 4
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+4 
+16. 
+WHAT HAPPENS IF I SEND A NEXT TRADE DATE TRADE BEFORE THE GOOD NIGHT 
+MESSAGE? 
+If a Sending Entity attempts to process a Next Trade Date trade before the Good Night message is 
+received, the trade is rejected due to the invalid trade date. Sending Entities must send the Good 
+Night message and close out the current processing day and then resend the Next Trade Date trade. 
+ 
+17. WHAT HAPPENS IF I PROCESS A CURRENT DAY’S TRADE AFTER SENDING THE GOOD 
+NIGHT MESSAGE FOR THE CURRENT PROCESSING DAY? 
+If a Sending Entity submits a prior day’s trade date after the Good Night message has been 
+received, the trade is processed as an “As-of trade”. As-of trades are included in the 8:30 AM cycle 1 
+UTC Machine-Readable Output (MRO) Trade Capture Data File: AutoRoute 02081673 / PSE 
+02981673 file. You should include and balance these trades in the next day’s Good Night message. 
+ 
+18. ARE THERE ANY ADDITIONAL BALANCING CONSIDERATIONS FOR TRADE 
+REPORTING? 
+When balancing your real-time messages with your intraday MRO files, you should consider that you 
+receive the UTC real-time output (UTCO) message immediately; however, trades with the next trade 
+date are reported the next morning on the intraday MRO file, AutoRoute 02081673 / PSE 
+02981673. 
+ 
+UTC INPUT AND OUTPUT 
+19. ARE THERE ANY CHANGES TO UTC OUTPUT MESSAGE FORMATS DURING THIS 
+PHASE? 
+The new FIX Tag 715 Clearing Business Date field is included in the UTC real-time output (UTCO) 
+message across all clients. This change supports the expanded capabilities. All clients must add the 
+FIX Tag 715 to their processing logic. Clients participating in 24x5 trading must use this tag to ensure 
+trade IDs are unique, avoiding issues with potential duplicates. These clients must also accept two 
+business clearing dates and balance only the current business date. All clients that receive real-time 
+output are required to test and confirm that their systems can properly process this new FIX tag.  
+ 
+See the UTC Common Trade FIX Output Format containing the new FIX Tag 715 in the UTC 
+Release section of the Learning Center. 
+ 
+20. ARE THERE ANY CHANGES TO UTC INPUT MESSAGE FORMATS DURING THIS PHASE? 
+FIX Tag 336 Trading Session ID is required for all Sending Entities that participate in the overnight 
+trading session. See the UTC Common Trade FIX Input Format containing the new FIX Tag 336 in 
+the UTC Release section of the Learning Center. Non-24x5 Sending Entities that elect to include FIX 
+tag 336 Trading Session ID, where its use is optional, must populate the tag with a valid value as 
+PAGE 5
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+5 
+defined in the UTC Common Trade FIX Input Format. Submitting an incorrect value results in trade 
+rejection. 
+ 
+Keep in mind that the inbound Trade Sequence Number (tag 571) must sequentially start at 1 for a 
+process date. Trades received after the Sending Entity processes the Good Night message for Next 
+Trade Date must start with Sequence 1. There are plans to add additional fields to the UTC input 
+message format in a later phase of UTC modernization. 
+ 
+21. ARE THERE PLANS TO EXPAND INTRADAY MRO GENERATION TO ALIGN WITH NEW 
+PROCESSING SCHEDULE? 
+In the initial and current phase, there are no intraday MRO changes. 24x5 trades are reported in 
+real-time on the UTC FIX output message and reported at 8:30 AM on cycle 1 in the UTC MRO 
+Trade Capture Data File: AutoRoute 02081673 / PSE 02981673 of the UTC Intraday MRO file. 
+There are plans to expand intraday MRO generation in a later phase of UTC modernization. 
+ 
+INSTITUTIONAL TRADE PROCESSING 
+22. IS THE AFFIRMATION CUTOFF TIME CHANGING IN TRADESUITE ID®? 
+No. The affirmation cutoff time remains at 9:00 PM Eastern Time on settlement date minus 1 (S-1). 
+ 
+23. CAN I PROCESS CONFIRMS WITH A TRADE DATE GREATER THAN THE U.S. CURRENT 
+DATE?
+ 
+Since June 2026, TradeSuite ID® supports future Trade Date (+1) confirms shortly after the 9:00 PM 
+ET affirmation cutoff, at approximately 9:20 PM ET. Extended trading hours are not supported on 
+Fridays or the day before any U.S. holiday. 
+ 
+If a confirm is sent before the cutoff process completes, it is rejected with the error: “Trade date is 
+greater than the current date for settlement in the US.” 
+ 
+If the affirmation cutoff is extended, confirms with a future Trade Date will only be accepted 
+approximately 20 minutes after the new cutoff time. Trade submissions before that are also 
+rejected with the same error. 
+ 
+For more information, see the TradeSuite ID® HOLIDAY PROCESSING schedule. 
+ 
+24. ARE THERE ANY CHANGES TO CTM®? 
+No changes are planned for CTM® as it already supports future-dated trades. However, clients 
+submitting 24x5 trades through the CTM® M2i workflow must ensure trades are submitted after 
+9:20 PM ET to align with the TradeSuite ID® changes. Trades with a future dated trade date 
+(Trade Date +1) sent prior to this time will continue to be rejected by TradeSuite ID® as they 
+previously did. CTM® clients not using the CTM® M2i workflow can continue to submit their trades as 
+they previously have done. 
+PAGE 6
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+6 
+SETTLEMENT PROCESSING 
+25. ARE THERE CHANGES TO THE SETTLEMENT PROCESS? 
+No, there are no Settlement processing changes impacted by this UTC 24x5 trade processing 
+initiative. 
+ 
+ASSET SERVICING 
+26. HOW DOES UTC 24X5 TRADE PROCESSING AFFECT DTC’S CORPORATE ACTIONS? 
+There are no direct impacts to DTC’s handling of Corporate Actions resulting from the UTC 24x5 
+trade processing. DTC continues to announce Corporate Action events upon receipt of notification. 
+Position capture for payment eligibility continues to take place after 8PM, allowing any same day 
+trades that settled during the late trading window to be captured for payment. DTC’s election cut-off 
+times have not been changed. 
+ 
+27. ARE THE CUTOFF TIMES FOR DTC’S CORPORATE ACTION INSTRUCTIONS IMPACTED 
+BY UTC 24X5 TRADING HOURS? 
+No, cutoff times for Corporate Actions Web elections or voluntary reorganization instructions remain 
+the same. 
+ 
+28. WILL DTC EXTEND THE CUT OFF TIMES FOR DEPOSITS AND DWAC TRANSACTIONS? 
+At this time, DTC has no plans to extend cut off times for physical or electronic deposits because of 
+the UTC 24x5 trade processing initiative. 
+ 
+NSCC RISK CONSIDERATIONS 
+29. IS NSCC/DTCC MAKING CHANGES TO ACCOMMODATE A MOVE TO OVERNIGHT 
+EXCHANGE TRADING, SUCH AS REQUIRING CLEARING MEMBERS TO POST 
+ADDITIONAL MARGIN OR COLLECT SUPPLEMENTAL LIQUIDITY DEPOSITS (SLD)? 
+Risk stemming from 24x5 trading is managed through NSCC’s current margin design and start of 
+day (SOD) and intraday margin processes, which includes 15-minute recalculation of VaR and mark-
+to-market. Additionally, the risk from 24x5 trading is managed through the current liquidity risk 
+management program and its calculation of both projected and actual liquidity needs. 
+ 
+NSCC margin is designed to cover various risk factors. Specifically, the Margin Requirement 
+Differential (MRD) charge serves as a buffer and is designed to help mitigate the risks posed to 
+NSCC by day-over-day fluctuations in each Member’s portfolio. 
+ 
+NSCC actively monitors volumes and impact to liquidity needs, specifically as it pertains to 24x5 
+trade processing, to determine whether the current margin process remains adequate. 
+ 
+PAGE 7
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+7 
+30. 
+WHEN DOES NSCC RECEIVE OVERNIGHT TRADES FOR VALUE-AT-RISK AND MARGIN 
+CALCULATIONS? 
+Trades received up until the UTC Good Night message are captured in the start of day (SOD) 
+margin calculation. Trades received pre-and-post UTC Good Night message are captured in NSCC’s 
+intraday UTC monitoring, which includes processes to collect additional margin intraday as needed. 
+ 
+31. DOES NSCC’S MARGIN PROCESS CHANGE UNDER 24X5 TRADING ENVIRONMENT? 
+While current controls and tools are deemed adequate, NSCC is considering further enhancements 
+before trading volumes are expected to rise, particularly as Exchanges begin offering overnight 
+trading. 
+ 
+32. HOW DOES NSCC MANAGE THE MARGIN PROCESS DURING OVERNIGHT TRADING 
+HOURS? 
+NSCC uses its existing risk management framework, including daily margin calculations and the 
+Margin Requirement Differential (MRD) charge, to address overnight trading risks, with risk systems 
+monitoring exposures every 15 minutes and triggering intraday margin calls if volatility or volume 
+spikes occur. Members engaging in the overnight trading sessions and/or presenting a pattern of 
+increased risk from overnight trading activity may be subject to additional margin requirements, 
+which would serve as a pre-funded resource. 
+ 
+Trades received before the UTC Good Night message, approximately 12:00 AM EST, continue to be 
+included in Start-of-Day Required Fund Deposit (SOD RFD) calculations, while trades received after 
+the UTC Final Good Night Message are subject to intraday margining and following business day 
+SOD RFD. 
+ 
+33. DOES THE TIMEFRAME OF MEETING THE FUNDING FOR START-OF-DAY (SOD) AND 
+INTRADAY MARGIN CALL CHANGE? 
+No change. NSCC requires funding of the Start-of-Day Required Fund Deposit (SOD RFD) by 10:00 
+AM EST, while intraday margin calls require funding within one hour of the margin call notification. 
+For more information, access the concept report document: The Shift to 24x5 Trading: What it 
+Means for U.S. Equity Markets. 
+ 
+UTC TESTING 
+34. WHEN CAN I BEGIN TESTING? 
+Client testing is available in the PSE (Test) environment as of January 11, 2026. DTCC provided test 
+guidelines to ensure that clients can fully test. See the UTC 24x5 Trade Processing Test 
+Implementation Guidelines available in the UTC Release section of the DTCC Learning Center. 
+ 
+35. WHO MUST TEST? 
+PAGE 8
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+8 
+Testing of FIX Tag 715 (Clearing Business Date) is required for firms that receive UTC real-time 
+output messages containing Tag 715. Firms should validate that their systems can receive and 
+properly process the Clearing Business Date field. 
+ 
+A Sending Entity that intends to submit trades during 24x5 trading hours must be onboarded for 
+overnight trading eligibility. Firms should contact the NSCC Integration Team to establish the 
+appropriate configuration and complete any required testing before submitting overnight trades in 
+production. 
+ 
+36. WHAT DO I NEED TO DO TO START TESTING? 
+Our NSCC Integration Team is your primary point of contact to assist you and your firm with testing. 
+When you are ready to test, you can contact the NSCC Integration team.  
+ 
+37. ARE THERE TOOLS AVAILABLE FOR TESTING OR MUST I PARTNER WITH A 
+COUNTERPARTY? 
+Firms participating in the 24x5 trade processing during the overnight session are responsible for 
+identifying appropriate counterparties for testing. You should coordinate directly with the UTC 
+Sending Entity, Exchange, or Qualified Special Representative (QSR) who supports your firm’s 
+overnight trading activity and submits trades on your behalf.  
+ 
+As an alternative to generating test trades through the participating Exchanges, Members can use 
+the NSCC Transaction Management tool. You can use this tool to directly introduce test transactions 
+into the Universal Trade Capture (UTC) system for processing. With this tool, you have the option to 
+manually enter and submit transactions through a data entry form, if preferred. This approach means 
+that Members can submit test trades as the counterparty to the transaction without partnering with 
+another NSCC Member. When testing with the Transaction Management tool, use the test contra 
+account numbers 0122 and 0123. These test accounts are intended to discourage members from 
+entering test trades with another NSCC Member without a prior agreement from that contra party. 
+This approach ensures that all Members maintain the accuracy and validity of their testing process. 
+ 
+38. WHO CAN USE THE TRANSACTION MANAGEMENT TOOL? 
+As in the Production environment, test transactions are submitted by 9A Members to counterparties 
+with an existing 9A-9B relationship. With the Transaction Management tool, you can replicate the 9A-
+9B relationship in the PSE (Test) environment. You can use the tool to submit Correspondent 
+Clearing and Qualified Special Representative (QSR) test transactions to the UTC system in the test 
+environment. 
+ 
+39. HOW DO I OBTAIN ACCESS TO THE TRANSACTION MANAGEMENT TOOL FOR 
+TESTING? 
+Your firm’s Super Access Coordinator (SAC) can request access to the Transaction Management 
+tool through the same process used for other DTCC and NSCC products and services. You must first 
+have access to the Clearing Dashboard (CLD) in the PSE environment. When requesting access to 
+PAGE 9
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+9 
+the Universal Trade Capture (UTC) service, ensure to select all the UTC Transaction (Enter, Inquiry, 
+Submit, and Upload) roles for your firm’s accounts. 
+ 
+TO ACCESS THE TRANSACTION MANAGEMENT TOOL FOR TESTING 
+ 
+1. After you are granted access, log in to the MyDTCC portal PSE environment. 
+ 
+2. From the Clearing Dashboard (CLD), access the Universal Trade Capture (UTC) 
+service. 
+ 
+ 
+3. From Transaction Management, select Add Transaction. 
+ 
+4. Use the Add Transaction or Upload Transaction capabilities to submit test trades 
+as the counterparty to the transaction without partnering with another NSCC 
+Member. If you use the Transaction Management tool to test, use the test contra 
+account numbers 0122 and 0123. 
+
+PAGE 10
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+10 
+LOOKING AHEAD 
+40. ARE THERE PLANS TO EXTEND TRADING BEYOND 24X5? 
+DTCC continues to collaborate with our industry partners to ensure the smooth progression and 
+implementation of our modernization initiatives. As DTCC continues to implement initiatives that 
+strengthen the U.S. capital markets, we will continue to collaborate with the member firms to 
+evaluate the potential for extending trading beyond 24x5. 
+ 
+ 
+FOR MORE INFORMATION 
+DTCC 24x5 Hub: www.dtcc.com/24x5 
+DTCC Client Center: www.dtcc.com/client-center 
+DTCC Learning Center: www.dtcclearning.com 
+ 
+PAGE 11
+Financial Markets. Forward.
+TM 
+ 
+ 
+ 
+11 
+Doc Date: October 30, 2026 
+Publication Code: UTC192 
+Service: Universal Trade Capture (UTC) 
+Title: UNIVERSAL TRADE CAPTURE (UTC) 24x5 TRADE PROCESSING FAQ 
+ 
+DOCUMENT REVISION HISTORY 
+ 
+© 2026 DTCC. All rights reserved. DTCC, DTCC (Stylized) and Financial Markets. Forward. are registered and unregistered trademarks of The Depository Trust & 
+Clearing Corporation DTCC. 
+ 
+The services described above are provided under the “DTCC” brand name by certain affiliates of The Depository Trust & Clearing Corporation (“DTCC”). DTCC 
+itself does not provide such services. Each of these affiliates is a separate legal entity, subject to the laws and regulations of the particular country or countries 
+in which such entity operates. See www.dtcc. com for a detailed description of DTCC, its affiliates and the services they offer. DTCC Public (White). 32098-
+WK07082025. 
+Date Version Description 
+6/20/2025  1.0  Initial Release 
+3/20/2026 2.0 • Added UTC 24x5 trade processing overview, including the planned Sunday–Friday schedule, targeted June 
+2026 implementation and regulatory review considerations.  
+• Added participation, onboarding and overnight processing guidance, including Sending Entity options, NSCC 
+Integration engagement, Next Trade Date timing, Good Night processing, 9A/9B relationships and threshold 
+controls.  
+• Added technical guidance for FIX Tag 715 Clearing Business Date, FIX Tag 336 Trading Session ID, CTS 
+reporting and intraday MRO treatment.  
+• Added downstream impact guidance for Institutional Trade Processing, Settlement, Asset Servicing and 
+NSCC Risk Considerations, including future-dated confirms, CTM® M2i timing, Corporate Action and 
+deposit/DWAC cutoffs, margin, liquidity and funding timing.  
+• Added UTC testing guidance and updated resource references, including PSE testing timing, required testing 
+populations, counterparty options, Transaction Management tool instructions and the UTC Learning Center and 
+Release section. 
+5/8/2026 3.0 • Added the 24x5 transformation resource link and clarified Learning Center references. 
+• Tightened timing language for FIX Tag 715 (Clearing Business Date) to “starting June 2026.” 
+• Removed select questions that are being retired and clarified that corporate action cutoffs remain unchanged. 
+• Clarified that testing guidelines are now available via the Learning Center. 
+10/30/2026 4.0 • Reconciled against the March 16, 2026, FAQs source of truth (Publication Code UTC192). 
+• Restored the TradeSuite ID future-dated confirm and CTM® M2i questions. 
+• Split the merged Corporate Action cutoff and announcement question back into two and scoped the cutoff 
+answer to elections and voluntary reorganization instructions. 
+• Restored three NSCC Risk questions (margin process change, overnight margin management, SOD and 
+intraday funding timeframe). 
+• Restored the Sending Entity testing requirement under Who Must Test. 
+• May version wording, terminology and time formats retained throughout. 
+• Updated language to reflect post-24x5 trading go-live. 
+• Added a link to the DTCC & EY 24x5 Report back in. 

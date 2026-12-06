@@ -1,0 +1,107 @@
+PAGE 1
+ DTCC Public (White) 
+NSCC Schedule of Trade Processing Timeframes 
+Equities Clearing and Settlement 
+ 
+NSCC’s Universal Trade Capture system (“UTC”) operates from Sunday at 8:00 PM 
+Eastern Time to Friday at 8:00 PM Eastern Time to support all Market Trading Sessions 
+submitting trades for a valid trade date during those times. Next day trades will not be 
+accepted the night before a non-U.S. trading day for equities markets.  
+ 
+The timelines set forth below are expected and approximate trade processing, reporting 
+and risk management timeframes for locked-in trades submitted by exchanges and 
+Qualified Special Representatives (“QSRs”) submitting for automated execution 
+systems (or Alternative Trading Systems). On any business day, processes may run 
+earlier or later than expected and files and reports can be distributed earlier or later than 
+the target time.
+1 
+ 
+Time (ET) System/Process Deadlines, Reports and Outputs 
+12:00 AM 
+UTC  UTC Sends Final Good Night Message for 
+All Markets for Trade Processing Date 
+Risk Margin 
+Processing 
+Trades received prior to UTC Final Good 
+Night Message are included in start of day 
+Required Fund Deposit calculations 
+1:30 AM 
+CNS®2 CNS Night Cycle Ends* 
+UTC CTS3 Cycle 2 Report* 
+2:00 AM Risk Margin 
+Processing 
+Risk Margin Calculation for Required Fund 
+Deposits Begins for Trades Accepted in 
+UTC Prior to Final “Good Night Message” 
+3:00 AM Risk Margin 
+Processing  Required Fund Deposit Reports Issued 
+4:00 AM CNS 
+CNS Projection Report* 
+CNS Position Prior to the Day Cycle* 
+CNS Night Miscellaneous File* 
+4:30 AM CNS CNS Day Cycle Begins 
+6:00 AM Risk Margin 
+Processing 
+VaR
+4 and MTM5 Generation Window 
+Begins (15-minute basis) 
+10:00 AM Risk Margin 
+Processing 
+Deadline for Funding Required Fund 
+Deposit Deficits 
+3:00 PM UTC CTS Cycle 3 Report 
+PAGE 2
+ DTCC Public (White) 
+Time (ET) System/Process Deadlines, Reports and Outputs 
+3:10 PM CNS CNS Day Cycle Ends 
+3:45 PM Settlement6 Settlement Balances Finalized and Posted 
+to Members 
+4:15 PM Settlement 
+Deadline for each Settling Bank to 
+Acknowledge its Net-Net Settlement 
+Balance 
+4:30 PM Settlement End of Day Settlement Complete 
+5:00 PM CNS 
+CNS Midday Projection File* 
+CNS Day Miscellaneous File* 
+CNS Accounting Summary* 
+8:00 PM UTC UTC Begins Accepting Trades for Next 
+Trade Date 
+9:00 PM UTC Deadline for Trades to be Included in CTS 
+Cycle 1  
+9:45 PM CNS CNS Position Prior to Night Cycle Report* 
+10:45 PM CNS  
+Deadline for Authorizations and 
+Exemptions CNS and Institutional 
+Transactions 
+11:00 PM 
+UTC CTS Cycle 1 Report* 
+Risk Margin 
+Processing VaR and MTM Generation Window Ends 
+11:30 PM 
+UTC Deadline for Trades to be Included in CTS 
+Cycle 2 
+CNS CNS Night Cycle Begins 
+ 
+* Items marked with an asterisk reflect the latest time by which the process is expected 
+to be completed; these processes may generally be completed prior to this time. 
+ 
+Information concerning ETF creation/redemption processing timelines can be found 
+here: ETF Timeline and Submission Processing.  
+ 
+Information concerning timeframes for NSCC’s intraday risk margin processes can be 
+found in the NSCC Risk Margin Component Guide.  
+PAGE 3
+ DTCC Public (White) 
+ 
+1  Pursuant to NSCC Procedure XII, all times may be extended as needed by NSCC to (i) address 
+operational or other delays that would reasonably prevent members or NSCC from meeting the deadline 
+or timeframe, as applicable, or (ii) allow NSCC time to operationally exercise its existing rights under the 
+NSCC Rules & Procedures. In addition, times applicable to NSCC are standards and not deadlines; 
+actual processing times may vary slightly, as necessary. 
+2  CNS is NSCC’s core netting, allotting and fail-control engine. 
+3  CTS means NSCC’s Consolidated Trade Summary report. 
+4  Value-at-risk. 
+5  Mark-to-market. 
+6  Settlement times may be subject to extensions. See the DTC Settlement Service Guide, available at  
+https://www.dtcc.com/legal/rules-and-procedures, for additional details.   
