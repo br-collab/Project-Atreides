@@ -162,7 +162,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NASDAQ-OVERNIGHT-00",
@@ -194,7 +195,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NASDAQ-PRE_MARKET-04",
@@ -226,7 +228,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NASDAQ-REGULAR-09",
@@ -259,7 +262,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NASDAQ-POST_MARKET-16",
@@ -291,7 +295,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NYSE_ARCA-OVERNIGHT-21",
@@ -328,7 +333,8 @@
           "quote": "unless the Exchange determines otherwise. Under NYSE Arca Rule 7.34-E, the Exchange\u2019s pre\u0002market trading session \u2013 the \u201cEarly Trading Session\u201d - begins at 4:00 a.m. Eastern Time (\u201cE.T.\u201d)\nand concludes at the commencement of the \u201cCore Trading Session.\u201d10 The Core Trading Session\nbegins for each security at 9:30 a.m. E.T. and ends at the conclusion of Core Trading Hours or the\nCore Closing Auction, whichever comes later.11 The final, post-market trading session - the \u201cLate\n8 See Securities Exchange Act Release No. 102002 (Dec. 19, 2024), 89 FR 105650 (Dec. 27, 2024).\n9\nIn Amendment No. 2, the Exchange, in addition to incorporating the changes to the Initial Proposal set forth\nin Amendment No. 1, corrected typographical errors in the proposed preamble to NYSE Arca Rule 7.34-E and\nrevised the numbering of NYSE Arca Rule 7.34-E(d)(3). Amendment No. 2 is available at\nhttps://www.sec.gov/comments/sr-nysearca-2024-89/srnysearca202489-560875-1609542.pdf.\n10 See NYSE Arca Rule 7.34-E(a)(1).\n11 See NYSE Arca Rule 7.34-E(a)(2). NYSE Arca Rule 1.1 defines \u201cCore Trading Hours\u201d as the hours of 9:30\na.m. E.T. through 4:00 p.m. E.T. or such other hours as may be determined by the Exchange from time to\ntime.3"
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NYSE_ARCA-OVERNIGHT-00",
@@ -365,7 +371,8 @@
           "quote": "unless the Exchange determines otherwise. Under NYSE Arca Rule 7.34-E, the Exchange\u2019s pre\u0002market trading session \u2013 the \u201cEarly Trading Session\u201d - begins at 4:00 a.m. Eastern Time (\u201cE.T.\u201d)\nand concludes at the commencement of the \u201cCore Trading Session.\u201d10 The Core Trading Session\nbegins for each security at 9:30 a.m. E.T. and ends at the conclusion of Core Trading Hours or the\nCore Closing Auction, whichever comes later.11 The final, post-market trading session - the \u201cLate\n8 See Securities Exchange Act Release No. 102002 (Dec. 19, 2024), 89 FR 105650 (Dec. 27, 2024).\n9\nIn Amendment No. 2, the Exchange, in addition to incorporating the changes to the Initial Proposal set forth\nin Amendment No. 1, corrected typographical errors in the proposed preamble to NYSE Arca Rule 7.34-E and\nrevised the numbering of NYSE Arca Rule 7.34-E(d)(3). Amendment No. 2 is available at\nhttps://www.sec.gov/comments/sr-nysearca-2024-89/srnysearca202489-560875-1609542.pdf.\n10 See NYSE Arca Rule 7.34-E(a)(1).\n11 See NYSE Arca Rule 7.34-E(a)(2). NYSE Arca Rule 1.1 defines \u201cCore Trading Hours\u201d as the hours of 9:30\na.m. E.T. through 4:00 p.m. E.T. or such other hours as may be determined by the Exchange from time to\ntime.3"
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NYSE_ARCA-PRE_MARKET-04",
@@ -402,7 +409,8 @@
           "quote": "unless the Exchange determines otherwise. Under NYSE Arca Rule 7.34-E, the Exchange\u2019s pre\u0002market trading session \u2013 the \u201cEarly Trading Session\u201d - begins at 4:00 a.m. Eastern Time (\u201cE.T.\u201d)\nand concludes at the commencement of the \u201cCore Trading Session.\u201d10 The Core Trading Session\nbegins for each security at 9:30 a.m. E.T. and ends at the conclusion of Core Trading Hours or the\nCore Closing Auction, whichever comes later.11 The final, post-market trading session - the \u201cLate\n8 See Securities Exchange Act Release No. 102002 (Dec. 19, 2024), 89 FR 105650 (Dec. 27, 2024).\n9\nIn Amendment No. 2, the Exchange, in addition to incorporating the changes to the Initial Proposal set forth\nin Amendment No. 1, corrected typographical errors in the proposed preamble to NYSE Arca Rule 7.34-E and\nrevised the numbering of NYSE Arca Rule 7.34-E(d)(3). Amendment No. 2 is available at\nhttps://www.sec.gov/comments/sr-nysearca-2024-89/srnysearca202489-560875-1609542.pdf.\n10 See NYSE Arca Rule 7.34-E(a)(1).\n11 See NYSE Arca Rule 7.34-E(a)(2). NYSE Arca Rule 1.1 defines \u201cCore Trading Hours\u201d as the hours of 9:30\na.m. E.T. through 4:00 p.m. E.T. or such other hours as may be determined by the Exchange from time to\ntime.3"
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NYSE_ARCA-REGULAR-09",
@@ -440,7 +448,8 @@
           "quote": "unless the Exchange determines otherwise. Under NYSE Arca Rule 7.34-E, the Exchange\u2019s pre\u0002market trading session \u2013 the \u201cEarly Trading Session\u201d - begins at 4:00 a.m. Eastern Time (\u201cE.T.\u201d)\nand concludes at the commencement of the \u201cCore Trading Session.\u201d10 The Core Trading Session\nbegins for each security at 9:30 a.m. E.T. and ends at the conclusion of Core Trading Hours or the\nCore Closing Auction, whichever comes later.11 The final, post-market trading session - the \u201cLate\n8 See Securities Exchange Act Release No. 102002 (Dec. 19, 2024), 89 FR 105650 (Dec. 27, 2024).\n9\nIn Amendment No. 2, the Exchange, in addition to incorporating the changes to the Initial Proposal set forth\nin Amendment No. 1, corrected typographical errors in the proposed preamble to NYSE Arca Rule 7.34-E and\nrevised the numbering of NYSE Arca Rule 7.34-E(d)(3). Amendment No. 2 is available at\nhttps://www.sec.gov/comments/sr-nysearca-2024-89/srnysearca202489-560875-1609542.pdf.\n10 See NYSE Arca Rule 7.34-E(a)(1).\n11 See NYSE Arca Rule 7.34-E(a)(2). NYSE Arca Rule 1.1 defines \u201cCore Trading Hours\u201d as the hours of 9:30\na.m. E.T. through 4:00 p.m. E.T. or such other hours as may be determined by the Exchange from time to\ntime.3"
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "NYSE_ARCA-POST_MARKET-16",
@@ -477,7 +486,8 @@
           "quote": "unless the Exchange determines otherwise. Under NYSE Arca Rule 7.34-E, the Exchange\u2019s pre\u0002market trading session \u2013 the \u201cEarly Trading Session\u201d - begins at 4:00 a.m. Eastern Time (\u201cE.T.\u201d)\nand concludes at the commencement of the \u201cCore Trading Session.\u201d10 The Core Trading Session\nbegins for each security at 9:30 a.m. E.T. and ends at the conclusion of Core Trading Hours or the\nCore Closing Auction, whichever comes later.11 The final, post-market trading session - the \u201cLate\n8 See Securities Exchange Act Release No. 102002 (Dec. 19, 2024), 89 FR 105650 (Dec. 27, 2024).\n9\nIn Amendment No. 2, the Exchange, in addition to incorporating the changes to the Initial Proposal set forth\nin Amendment No. 1, corrected typographical errors in the proposed preamble to NYSE Arca Rule 7.34-E and\nrevised the numbering of NYSE Arca Rule 7.34-E(d)(3). Amendment No. 2 is available at\nhttps://www.sec.gov/comments/sr-nysearca-2024-89/srnysearca202489-560875-1609542.pdf.\n10 See NYSE Arca Rule 7.34-E(a)(1).\n11 See NYSE Arca Rule 7.34-E(a)(2). NYSE Arca Rule 1.1 defines \u201cCore Trading Hours\u201d as the hours of 9:30\na.m. E.T. through 4:00 p.m. E.T. or such other hours as may be determined by the Exchange from time to\ntime.3"
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "CBOE_EDGX-OVERNIGHT-21",
@@ -509,7 +519,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "CBOE_EDGX-OVERNIGHT-00",
@@ -541,7 +552,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "CBOE_EDGX-PRE_MARKET-04",
@@ -573,7 +585,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "CBOE_EDGX-REGULAR-09",
@@ -606,7 +619,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     },
     {
       "row_id": "CBOE_EDGX-POST_MARKET-16",
@@ -638,7 +652,8 @@
           "quote": "\u201cTrade Date\u201d would be defined to mean the Calendar Day attributed to a transaction as its Trade Date based on its time of\nexecution, with a Trade Date considered to start at 8:00 p.m. on a Calendar Day and end at 8:00 p.m. the following Calendar Day.\nThus, transactions executed between midnight and 8:00 p.m. on a Calendar Day will be designated with a Trade Date of that same\nCalendar Day, and transactions executed after 8:00 p.m. on a Calendar Day will be considered to have a Trade Date of the next\nCalendar Day, regardless of whether the Calendar Day is a Business Day or a holiday or weekend."
         }
       ],
-      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented."
+      "note": "Synthetic simple order vocabulary; exchange-specific modifiers are not represented.",
+      "status": "VERIFIED"
     }
   ],
   "band_rules": [

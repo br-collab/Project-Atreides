@@ -176,7 +176,7 @@ class SessionRow(BaseModel):
     band_rule_ref: str | None
     requires_business_trade_date: Literal[True]
     sources: tuple[PinnedSessionSource, ...] = Field(min_length=1)
-    status: Literal["VERIFIED", "TO_VERIFY_AGAINST_PRIMARY_TEXT"] = "VERIFIED"
+    status: Literal["VERIFIED", "TO_VERIFY_AGAINST_PRIMARY_TEXT"]
     note: str = ""
 
 
