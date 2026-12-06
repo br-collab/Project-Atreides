@@ -172,3 +172,24 @@ def test_edgx_early_close_rows_use_the_pinned_approval_hours() -> None:
         ("CBOE_EDGX", "REGULAR", time(9, 30), time(13)),
         ("CBOE_EDGX", "POST_MARKET", time(13), time(17)),
     ], "EDGX_PINNED_EARLY_CLOSE"
+
+
+def test_edgx_unknown_calendar_row_is_only_the_common_regular_interval() -> None:
+    from datetime import time
+
+    from atreides.deadlines.calendar import SessionTable
+
+    rows = [
+        row
+        for row in SessionTable.load().rows
+        if getattr(row, "early_calendar_unknown_only", False)
+    ]
+    assert len(rows) == 1, "EDGX_COMMON_INTERVAL_AUTHORITY"
+    row = rows[0]
+    assert (row.venue_family, row.session, row.open, row.close) == (
+        "CBOE_EDGX",
+        "REGULAR",
+        time(9, 30),
+        time(13),
+    ), "EDGX_COMMON_REGULAR_INTERVAL"
+    assert not row.early_close_only and row.sources, "EDGX_COMMON_INTERVAL_PROVENANCE"

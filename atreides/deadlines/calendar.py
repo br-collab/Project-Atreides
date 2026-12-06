@@ -172,6 +172,7 @@ class SessionRow(BaseModel):
     close: time
     close_next_day: bool = False
     early_close_only: bool = False
+    early_calendar_unknown_only: bool = False
     trade_date_offset: Literal[0, 1]
     order_types: tuple[Literal["LIMIT", "MARKET"], ...] = Field(min_length=1)
     band_rule_ref: str | None
