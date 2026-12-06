@@ -268,3 +268,12 @@ def test_publication_writes_a_new_linked_pack(tmp_path) -> None:
     assert verify_published_pack(evidence, anchor)
     evidence.write_text(evidence.read_text() + " ", encoding="utf-8")
     assert not verify_published_pack(evidence, anchor)
+
+
+def test_regular_golden_fixture_is_inside_regular_session() -> None:
+    from cannae_kernel.session import MarketSession
+
+    from simulator.golden_path import START
+
+    session, _ = emulators.venue.VenueEmulator(seed=1).stated_session(START)
+    assert session.session is MarketSession.REGULAR, "GOLDEN_REGULAR_SESSION_FIXTURE"

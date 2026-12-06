@@ -98,9 +98,9 @@ def test_the_extended_hours_scenario_holds_three_answers_at_once() -> None:
     to end because it is the seam three modules meet at and each of them
     could be individually right while the combination is wrong.
 
-    Unobserved, still collectable, and clearing for a business date nobody
-    has established. Collapse any one of those into another and the record
-    says something false.
+    Unobserved margin remains indeterminate and retains its escalation
+    priority. The position comes from posted books; neither a morning amount
+    nor a final-message-qualified margin base is asserted.
     """
     trace, _ = pipeline_probe.run("extended-hours")
 

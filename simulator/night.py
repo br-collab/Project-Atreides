@@ -148,6 +148,20 @@ def scenario_extended_hours_night_position(
             ),
             "books_digest": books.digest(),
             "positions": positions,
+            "positions_basis": "CURRENT_BOOK_POSITION_NOT_VALIDATED_SOD_MARGIN_BASE",
+            "cutoff_status": "FINAL_SYSTEM_MESSAGE_NOT_MODELED",
+            "cutoff_reason": (
+                "This scenario does not model the final system Good Night Message. "
+                "The current book position is not asserted to be the start-of-day margin base."
+            ),
+            "cutoff_rule_quote": (
+                "Any overnight trades received after UTC has closed "
+                "the current Trade Processing Date would be included in NSCC\u2019s intraday "
+                "monitoring and margin process"
+            ),
+            "cutoff_source_sha256": (
+                "7f2153672fb98afc40287d374d6e72bb4f69026e713a0836d99fceba3b976da0"
+            ),
             "cycle_at": "2026-12-07T06:00:00-05:00",
         },
     }

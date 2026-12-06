@@ -39,7 +39,14 @@ def test_dates_books_and_weekend_settlement(night: dict[str, Any]) -> None:
         ("g", "VENUE_SESSION"),
     ],
 )
-def test_refusals_precede_the_venue(row: str, code: str) -> None:
+def test_refusals_precede_the_venue(
+    row: str, code: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Catch an attempted venue call directly, before any downstream guard can mask it.
+    def forbidden_venue_execution(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("NIGHT_PREVENTIVE_NO_EXECUTION")
+
+    monkeypatch.setattr("simulator.night.VenueEmulator.execute", forbidden_venue_execution)
     # Each refusal runs alone, so an unrelated later refusal cannot mask a bypass.
     result = _trade(
         20,
@@ -101,6 +108,9 @@ def test_margin_position_comes_from_books_without_inventing_quantum(night: dict[
         row["start_of_day_margin"]["amount"] is None
         and row["start_of_day_margin"]["status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT"
     ), "NIGHT_NO_INVENTED_MARGIN"
+    assert row["start_of_day_margin"].get("positions_basis") == (
+        "CURRENT_BOOK_POSITION_NOT_VALIDATED_SOD_MARGIN_BASE"
+    ), "NIGHT_MARGIN_CUTOFF_NOT_ESTABLISHED"
 
 
 @pytest.mark.parametrize(
@@ -148,3 +158,18 @@ def test_trade_date_projection_counts_actual_engine_prints(night: dict[str, Any]
     assert night["trade_dates"]["2026-12-07"]["resolved_overnight_break_count"] == 1, (
         "NIGHT_RESOLUTION_COUNT"
     )
+
+
+def test_night_publication_cannot_overwrite_existing_version(tmp_path, monkeypatch) -> None:
+    import sys
+
+    import simulator.night as runner
+
+    output = tmp_path / "night-2026-12-06-v1.json"
+    original = b'{"synthetic": true, "published": "original"}\n'
+    output.write_bytes(original)
+    monkeypatch.setattr(sys, "argv", ["simulator.night", "--output", str(output)])
+    monkeypatch.setattr(runner, "run_night_scenarios", lambda: {"synthetic": True})
+    with pytest.raises(ValueError, match="NIGHT_PUBLICATION_IMMUTABLE"):
+        runner.main()
+    assert output.read_bytes() == original, "NIGHT_PUBLISHED_BYTES_UNCHANGED"
