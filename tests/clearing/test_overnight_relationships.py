@@ -198,3 +198,94 @@ def test_cancellation_requires_an_independent_venue_statement(
     assert result.reason == "VENUE_EXECUTION_CANCELLED" and not result.guaranteed, (
         "CANCELLED_EXECUTION_GUARANTEE"
     )
+
+
+@pytest.mark.parametrize("defect", ["unknown_source", "duplicate", "retired", "overlap"])
+def test_owned_register_rejects_invalid_or_ambiguous_reference_rows(
+    defect: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    document = json.loads(reference_data._RELATIONSHIP_PUBLICATION.read_bytes())
+    expected = {
+        "unknown_source": "RELATIONSHIP_SOURCE",
+        "duplicate": "RELATIONSHIP_DUPLICATE",
+        "retired": "RELATIONSHIP_EFFECTIVE_INTERVAL",
+        "overlap": "RELATIONSHIP_AMBIGUOUS",
+    }[defect]
+    if defect == "unknown_source":
+        document["source_file"] = "unknown.txt"
+    elif defect == "duplicate":
+        document["relationships"].append(document["relationships"][1])
+    elif defect == "retired":
+        document["relationships"][1]["retired_date"] = "2026-12-03"
+    else:
+        document["relationships"].append(
+            {**document["relationships"][1], "effective_date": "2026-12-05"}
+        )
+    owned = tmp_path / "firm-owned-register.json"
+    owned.write_text(json.dumps(document))
+    monkeypatch.setattr(reference_data, "_RELATIONSHIP_PUBLICATION", owned)
+    if defect == "unknown_source":
+        read_bytes = Path.read_bytes
+        primary = (
+            Path(reference_data.__file__).parent
+            / "customer_protection/rules/sources/sec-34-105565.txt"
+        ).read_bytes()
+        monkeypatch.setattr(
+            Path,
+            "read_bytes",
+            lambda path: primary if path.name == "unknown.txt" else read_bytes(path),
+        )
+    with pytest.raises(ValueError, match=expected):
+        register = _register()
+        if defect != "overlap":
+            return
+        register.lookup("SYNTHETIC-QSR", "SYNTHETIC-MEMBER", "QSR", "OVERNIGHT", date(2026, 12, 7))
+
+
+def test_agu_exception_refuses_modified_guidance(monkeypatch: pytest.MonkeyPatch) -> None:
+    capture = _capture("SYNTHETIC-AGU", "AGU")
+    original = Path.read_bytes
+
+    def changed(path: Path) -> bytes:
+        return b"tampered guidance" if path.name == "finra-24x5-reminder.html" else original(path)
+
+    monkeypatch.setattr(Path, "read_bytes", changed)
+    with pytest.raises(ValueError, match="AGU_EXCLUSION_SOURCE"):
+        capture.submit("SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT")
+
+
+def test_regular_session_does_not_require_an_overnight_relationship(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capture = _capture("SYNTHETIC-DAY-QSR", "QSR")
+    original = capture._venue_tape.read("SYNTHETIC-TRADE")
+    monkeypatch.setattr(
+        capture._venue_tape,
+        "read",
+        lambda trade_id: replace(original, session="REGULAR", session_row="NASDAQ-REGULAR-09"),
+    )
+    invalid = capture.submit(
+        "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT"
+    )
+    assert invalid.reason == "INVALID_SESSION_IDENTIFIER", "REGULAR_SESSION_IDENTIFIER"
+    accepted = capture.submit(
+        "SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="REGULAR"
+    )
+    assert accepted.accepted and not accepted.guaranteed and not capture.relationship_breaks, (
+        "DAY_RELATIONSHIP_SEPARATE"
+    )
+
+
+def test_rejected_trade_cannot_change_venue_economics_on_resend(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    capture = _capture("SYNTHETIC-DAY-QSR", "QSR")
+    capture.reporting.submit("SYNTHETIC-TRADE")
+    capture.submit("SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT")
+    original = capture._venue_tape.read("SYNTHETIC-TRADE")
+    monkeypatch.setattr(
+        capture._venue_tape, "read", lambda trade_id: replace(original, quantity=Decimal(999))
+    )
+    with pytest.raises(ValueError, match="VENUE_TAPE_CONFLICT"):
+        capture.submit("SYNTHETIC-TRADE", sender="SYNTHETIC-SENDER", session_identifier="OVERNIGHT")
+    assert capture.relationship_breaks[0].exposure == Decimal(1000), "IMMUTABLE_EXECUTION_EXPOSURE"

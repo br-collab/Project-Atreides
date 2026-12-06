@@ -173,6 +173,7 @@ class TradeCaptureEmulator:
         self._venue_tape = venue_tape
         self.reporting = ReportingEmulator(venue_tape)
         self._relationship_breaks: dict[str, OvernightRelationshipBreak] = {}
+        self._seen_executions: dict[str, StatedExecution] = {}
         self._messages: list[GoodNightMessage] = []
         self._results: list[TradeCaptureResult] = []
         self._accepted: dict[str, tuple[str, str | None, TradeCaptureResult]] = {}
@@ -310,6 +311,11 @@ class TradeCaptureEmulator:
             raise ValueError("TRADE_DATE_NOT_STATED")
         if trade.trade_id != trade_id:
             raise ValueError("TRADE_SOURCE_ID_MISMATCH")
+        immutable = replace(trade, cancelled=False)
+        previous = self._seen_executions.get(trade_id)
+        if previous is not None and previous != immutable:
+            raise ValueError("VENUE_TAPE_CONFLICT: resubmission changed immutable execution facts")
+        self._seen_executions[trade_id] = immutable
         current = self._processing_dates[sender]
         row = next((row for row in self._table.rows if row.row_id == trade.session_row), None)
         reason = "ACCEPTED"
@@ -337,8 +343,7 @@ class TradeCaptureEmulator:
                 tomorrow = local.date() + timedelta(days=1)
                 if local.time() < time(20) or not self._calendar.is_business_day(tomorrow):
                     reason = "NEXT_DATE_NOT_OPEN"
-        relationship_source = None
-        relationship_break_id = None
+        relationship_source = relationship_break_id = None
         if reason == "ACCEPTED":
             reason, relationship_source, relationship_break_id = self._relationship(trade)
         if reason == "ACCEPTED" and trade_id in self._relationship_breaks:
@@ -357,7 +362,9 @@ class TradeCaptureEmulator:
             trade.session,
             as_of,
             mismatch,
-            guaranteed=reason == "ACCEPTED",
+            # This order implements overnight guarantees only. Day acceptance
+            # here validates date/session, not a complete day guarantee model.
+            guaranteed=reason == "ACCEPTED" and trade.session == "OVERNIGHT",
             relationship_source_sha256=relationship_source,
             relationship_break_id=relationship_break_id,
         )
