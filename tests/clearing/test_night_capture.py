@@ -1,6 +1,7 @@
 """NIGHT-1 clearing authority and sender-message controls, all synthetic."""
 
 from datetime import date, datetime
+from decimal import Decimal
 from importlib.util import find_spec
 from types import SimpleNamespace
 from zoneinfo import ZoneInfo
@@ -19,7 +20,15 @@ def api():
 
 def engine(trade_date=date(2026, 12, 7)):
     m = api()
-    trade = m.StatedExecution("SYNTHETIC-TRADE", trade_date, "OVERNIGHT", "NASDAQ-OVERNIGHT-21")
+    trade = m.StatedExecution(
+        "SYNTHETIC-TRADE",
+        trade_date,
+        "OVERNIGHT",
+        "NASDAQ-OVERNIGHT-21",
+        route=m.ClearingRoute("SYNTHETIC-QSR", "SYNTHETIC-MEMBER", "QSR"),
+        quantity=Decimal(10),
+        price=Decimal(100),
+    )
     tape = SimpleNamespace(read=lambda trade_id: trade)
     return m.TradeCaptureEmulator(
         venue_tape=tape,
@@ -173,7 +182,15 @@ def test_clock_and_sender_authority_cannot_be_overridden_by_submission():
 )
 def test_next_date_opening_boundary_and_holiday(at, trade_day, expected):
     m = api()
-    trade = m.StatedExecution("SYNTHETIC-TRADE", trade_day, "OVERNIGHT", "NASDAQ-OVERNIGHT-21")
+    trade = m.StatedExecution(
+        "SYNTHETIC-TRADE",
+        trade_day,
+        "OVERNIGHT",
+        "NASDAQ-OVERNIGHT-21",
+        route=m.ClearingRoute("SYNTHETIC-QSR", "SYNTHETIC-MEMBER", "QSR"),
+        quantity=Decimal(10),
+        price=Decimal(100),
+    )
     opening = date(2026, 12, 24) if trade_day == date(2026, 12, 28) else date(2026, 12, 7)
     capture = m.TradeCaptureEmulator(
         venue_tape=SimpleNamespace(read=lambda trade_id: trade),

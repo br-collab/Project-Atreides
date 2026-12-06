@@ -21,15 +21,28 @@ and messages here are synthetic; none is an actual NSCC reject code or message.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
+from pathlib import Path
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from atreides.deadlines.calendar import SessionTable
+from atreides.reference_data import OvernightRelationshipRegister
 
 SOURCE_SHA256 = "7f2153672fb98afc40287d374d6e72bb4f69026e713a0836d99fceba3b976da0"
 SOURCE_ROW = "NSCC-GOOD-NIGHT-MESSAGE"
+
+
+@dataclass(frozen=True)
+class ClearingRoute:
+    """Route stated on the independent execution tape, not on submit()."""
+
+    member: str
+    counterparty: str
+    kind: str
 
 
 @dataclass(frozen=True)
@@ -40,10 +53,59 @@ class StatedExecution:
     trade_date: date
     session: str
     session_row: str
+    route: ClearingRoute | None = None
+    quantity: Decimal | None = None
+    price: Decimal | None = None
+    preventive_register_sha256: str | None = None
+    cancelled: bool = False
 
 
 class VenueTape(Protocol):
     def read(self, trade_id: str) -> StatedExecution: ...
+
+
+@dataclass(frozen=True)
+class ReportingResult:
+    trade_id: str
+    accepted: bool
+    synthetic: bool = True
+
+
+class ReportingEmulator:
+    """Independent synthetic reporting acceptance; it makes no guarantee claim."""
+
+    def __init__(self, tape: VenueTape) -> None:
+        self._tape = tape
+        self._accepted: dict[str, ReportingResult] = {}
+
+    def submit(self, trade_id: str) -> ReportingResult:
+        trade = self._tape.read(trade_id)
+        if trade.trade_id != trade_id or trade.cancelled:
+            raise ValueError("REPORTING_EXECUTION_NOT_AVAILABLE")
+        result = ReportingResult(trade_id, True)
+        self._accepted[trade_id] = result
+        return result
+
+    def accepted(self, trade_id: str) -> bool:
+        return trade_id in self._accepted
+
+
+@dataclass(frozen=True)
+class OvernightRelationshipBreak:
+    break_id: str
+    trade_id: str
+    counterparty: str
+    exposure: Decimal
+    opened_at: datetime
+    escalation_at: datetime
+    reported: bool
+    register_sha256: str
+    preventive_register_sha256: str | None
+    owner: str = "SYNTHETIC_CLEARING_OPERATIONS"
+    resolution: str = "OPEN"
+    executed: bool = True
+    guaranteed: bool = False
+    synthetic: bool = True
 
 
 @dataclass(frozen=True)
@@ -78,6 +140,9 @@ class TradeCaptureResult:
     session: str
     as_of: bool = False
     date_break: ClearingDateBreak | None = None
+    guaranteed: bool = False
+    relationship_source_sha256: str | None = None
+    relationship_break_id: str | None = None
     source_row: str = SOURCE_ROW
     source_sha256: str = SOURCE_SHA256
     synthetic: bool = True
@@ -106,6 +171,8 @@ class TradeCaptureEmulator:
             raise ValueError("CLEARING_OPENING_STATE requires named senders and business dates")
         self._processing_dates = dict(opening_processing_dates)
         self._venue_tape = venue_tape
+        self.reporting = ReportingEmulator(venue_tape)
+        self._relationship_breaks: dict[str, OvernightRelationshipBreak] = {}
         self._messages: list[GoodNightMessage] = []
         self._results: list[TradeCaptureResult] = []
         self._accepted: dict[str, tuple[str, str | None, TradeCaptureResult]] = {}
@@ -129,6 +196,83 @@ class TradeCaptureEmulator:
     @property
     def results(self) -> tuple[TradeCaptureResult, ...]:
         return tuple(self._results)
+
+    @property
+    def relationship_breaks(self) -> tuple[OvernightRelationshipBreak, ...]:
+        return tuple(self._relationship_breaks.values())
+
+    def _relationship(self, trade: StatedExecution) -> tuple[str, str | None, str | None]:
+        """Read live owned reference data, never eligibility supplied to submit().
+
+        SEC 34-105565: "maintain separate Special Representative and Qualified
+        Special Representative relationships for overnight trading sessions."
+        The register verifies source
+        7f2153672fb98afc40287d374d6e72bb4f69026e713a0836d99fceba3b976da0.
+        FINRA's reminder: "Trading Relationship validations do not apply to AGU
+        clearing trades." AGU means Automated Give-Up. Guidance checksum below
+        is verified before allowing this exception; 9A/9B are not decoded here.
+        """
+        if trade.session != "OVERNIGHT":
+            return "ACCEPTED", None, None
+        route = trade.route
+        if (
+            route is None
+            or not route.member
+            or not route.counterparty
+            or trade.quantity is None
+            or trade.price is None
+            or trade.quantity <= 0
+            or trade.price <= 0
+        ):
+            return "CLEARING_ROUTE_NOT_STATED", None, None
+        if route.kind == "AGU":
+            source = (
+                Path(__file__).parents[1]
+                / "customer_protection/rules/sources/finra-24x5-reminder.html"
+            )
+            expected = "688c9bb5bbd5ecd578947bc1a07f597405494f600fadfa2ef3dbbdc5854bb063"
+            raw = source.read_bytes()
+            if (
+                hashlib.sha256(raw).hexdigest() != expected
+                or b"Trading Relationship validations do not apply to AGU clearing trades."
+                not in raw
+            ):
+                raise ValueError("AGU_EXCLUSION_SOURCE")
+            return "ACCEPTED", expected, None
+        register = OvernightRelationshipRegister.load()
+        row = register.lookup(
+            route.member, route.counterparty, route.kind, trade.session, trade.trade_date
+        )
+        if row is not None:
+            return "ACCEPTED", SOURCE_SHA256, None
+        break_id = "SYNTHETIC-OVERNIGHT-" + trade.trade_id
+        if trade.trade_id not in self._relationship_breaks:
+            self._relationship_breaks[trade.trade_id] = OvernightRelationshipBreak(
+                break_id,
+                trade.trade_id,
+                route.counterparty,
+                trade.quantity * trade.price,
+                self._now,
+                # Synthetic firm escalation policy, not an NSCC deadline.
+                self._now + timedelta(minutes=15),
+                self.reporting.accepted(trade.trade_id),
+                register.sha256,
+                trade.preventive_register_sha256,
+            )
+        return (
+            "OVERNIGHT_RELATIONSHIP_ABSENT",
+            SOURCE_SHA256,
+            break_id,
+        )
+
+    def resolve_cancelled(self, trade_id: str) -> OvernightRelationshipBreak:
+        """Resolve only on independently recorded venue cancellation evidence."""
+        if not self._venue_tape.read(trade_id).cancelled:
+            raise ValueError("OVERNIGHT_BREAK_CANCELLATION_NOT_ESTABLISHED")
+        broken = self._relationship_breaks[trade_id]
+        resolved = replace(broken, resolution="TRADE_CANCELLED")
+        self._relationship_breaks[trade_id] = resolved
+        return resolved
 
     def close_sender(
         self, sender: str, *, processing_date: date, on_behalf: bool = False
@@ -171,7 +315,9 @@ class TradeCaptureEmulator:
         reason = "ACCEPTED"
         as_of = False
         mismatch = None
-        if row is None or row.status != "VERIFIED" or row.session != trade.session:
+        if trade.cancelled:
+            reason = "VENUE_EXECUTION_CANCELLED"
+        elif row is None or row.status != "VERIFIED" or row.session != trade.session:
             reason = "VENUE_SESSION_NOT_ESTABLISHED"
         elif trade.session == "OVERNIGHT" and session_identifier != "OVERNIGHT":
             reason = "INVALID_SESSION_IDENTIFIER"
@@ -191,6 +337,16 @@ class TradeCaptureEmulator:
                 tomorrow = local.date() + timedelta(days=1)
                 if local.time() < time(20) or not self._calendar.is_business_day(tomorrow):
                     reason = "NEXT_DATE_NOT_OPEN"
+        relationship_source = None
+        relationship_break_id = None
+        if reason == "ACCEPTED":
+            reason, relationship_source, relationship_break_id = self._relationship(trade)
+        if reason == "ACCEPTED" and trade_id in self._relationship_breaks:
+            self._relationship_breaks[trade_id] = replace(
+                self._relationship_breaks[trade_id],
+                resolution="RELATIONSHIP_ESTABLISHED_AND_RESUBMITTED",
+                guaranteed=True,
+            )
         result = TradeCaptureResult(
             trade_id,
             sender,
@@ -201,6 +357,9 @@ class TradeCaptureEmulator:
             trade.session,
             as_of,
             mismatch,
+            guaranteed=reason == "ACCEPTED",
+            relationship_source_sha256=relationship_source,
+            relationship_break_id=relationship_break_id,
         )
         self._results.append(result)
         if result.accepted:
