@@ -519,6 +519,33 @@ protected quotes, best execution, options, repo, or the clearing-fund waterfall.
 G1 and G2 are scenario walkthroughs; each control is simulated inside its scenario and is not
 a production control. They remain candidates for separate production control work.
 
+### Separate night scenarios (NIGHT-1)
+
+Run every night row, including both missing-relationship paths, from the repository:
+
+```bash
+uv run --extra dev python -m simulator.night
+```
+
+The deterministic output contains venue-stated trade dates and calculated
+settlement dates, market-access decisions tied to sealed orders, execution prints,
+posted books, clearing responses,
+owned break histories, sender Good Night Messages, and confirmations with zoned
+execution times. Its active-order starting point is stage 5; this separate set
+does not promote a night trade into the accepted golden path.
+
+`--output PATH` writes the same result and refuses to overwrite different bytes
+at an existing path. Publications use a new dated version and state the old figure,
+new figure and reason. The Common Operating Picture reads the resulting engine
+figures through a checksum-pinned local publication.
+
+The morning margin amount is **unavailable**, not zero. The scenario shows the
+actual book position and `TO_VERIFY_AGAINST_PRIMARY_TEXT` with an owner because
+the pinned National Securities Clearing Corporation text establishes timing but
+does not supply a complete calculation method. The overnight confirmation-date
+interpretation is also explicitly unresolved; both the stated date and zoned
+execution timestamp are shown.
+
 ---
 
 ## License and standing

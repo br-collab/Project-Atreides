@@ -1,6 +1,6 @@
 [project]
 name = "atreides"
-version = "1.3.0"
+version = "1.4.0"
 description = "Aureon Asset Services — doctrine-native institutional governance framework"
 authors = [{name = "Guillermo Ravelo", email = "gar2163@columbia.edu"}]
 readme = "README.md"
@@ -17,7 +17,7 @@ dependencies = [
     "cryptography==50.0.2",
     "pydantic>=2.6,<3.0",
     # Shared identifiers, digests, dispositions and halt context (CL-JUM-001 JUM-D-05).
-    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@ec6affdf06ad7eff28de91a3ec333ad1a55d366e",
+    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@814a6b2334c97c7fc79b4e6aa5c4184e756169fe",
 ]
 
 [project.optional-dependencies]
@@ -125,8 +125,8 @@ markers = [
 ]
 
 [tool.uv]
-# NIGHT-1 merge order: the existing L.C. development fixture predates the
-# additive kernel session vocabulary. Use the merged authority consistently.
+# NIGHT-1: the L.C. development pin precedes the kernel 3.1.0 version commit.
+# Align its compatible session implementation with the same merged kernel here.
 override-dependencies = [
-    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@ec6affdf06ad7eff28de91a3ec333ad1a55d366e",
+    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@814a6b2334c97c7fc79b4e6aa5c4184e756169fe",
 ]

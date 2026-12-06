@@ -12,5 +12,14 @@
       "status": "TO_VERIFY_AGAINST_PRIMARY_TEXT",
       "description": "Account activity and balance presentation requirements"
     }
+  ],
+  "confirmation_requirements": [
+    {
+      "id": "10b-10.overnight-date-interpretation",
+      "citation": "17 CFR 240.10b-10(a)(1)",
+      "source_sha256": "a3386a496d502963b1be472f833c14466dc47572cc7139dabe6a02c62b4f24b5",
+      "status": "TO_VERIFY_AGAINST_PRIMARY_TEXT",
+      "description": "The pinned date-and-time requirement does not select which date governs an overnight trade. Display venue-stated trade date and full zoned execution timestamp together."
+    }
   ]
 }
