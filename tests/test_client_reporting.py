@@ -342,8 +342,12 @@ def test_confirmation_uses_stated_date_and_shows_zoned_execution(
     assert result.confirmation is not None
     original = result.venue_execution_event
     at = datetime.fromisoformat(instant).astimezone(UTC)
+    report = result.venue_execution_report.model_copy(
+        update={"trade_date": date.fromisoformat(stated), "session": MarketSession(session)}
+    )
     event = original.model_copy(
         update={
+            "payload_digest": digest_bytes(canonical_bytes_of(report)),
             "times": EventTimes(event_time=at, observation_time=at, processing_time=at),
             "session": original.session.model_copy(
                 update={
@@ -362,7 +366,7 @@ def test_confirmation_uses_stated_date_and_shows_zoned_execution(
         account_id=ACCOUNT,
         book_entry=entry,
         execution_event=event,
-        execution_report=result.venue_execution_report,
+        execution_report=report,
     )
     fields = {item.name: item.value for item in confirmation.fields}
     assert fields["transaction_date"] == stated, (

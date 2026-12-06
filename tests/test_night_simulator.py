@@ -260,3 +260,23 @@ def test_published_night_pack_matches_fresh_engine_output(night: dict[str, Any])
     )
     assert path.is_file(), "NIGHT_PUBLISHED_ENGINE_REPLAY: dated pack is absent"
     assert json.loads(path.read_bytes()) == night, "NIGHT_PUBLISHED_ENGINE_REPLAY"
+
+
+def test_night_pack_confirmation_reads_real_execution_and_books(night: dict[str, Any]) -> None:
+    row = night["rows"]["a"]
+    assert "confirmation" in row, "NIGHT_CONFIRMATION_FROM_ENGINE"
+    confirmation = row["confirmation"]
+    fields = {field["name"]: field["value"] for field in confirmation["fields"]}
+    assert fields["transaction_date"] == "2026-12-07", "NIGHT_CONFIRMATION_STATED_DATE"
+    assert fields["transaction_time"] == (
+        "2026-12-06T21:05:00-05:00 [America/New_York]"
+    ), "NIGHT_CONFIRMATION_EXECUTION_ZONE"
+    assert fields["transaction_date_status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT", (
+        "NIGHT_CONFIRMATION_UNRESOLVED_INTERPRETATION"
+    )
+    assert confirmation["trade_id"] == row["venue_prints"][0]["execution_id"], (
+        "NIGHT_CONFIRMATION_EXECUTION_LINEAGE"
+    )
+    assert confirmation["book_entry_id"] == row["books"][0]["entry_id"], (
+        "NIGHT_CONFIRMATION_BOOK_LINEAGE"
+    )

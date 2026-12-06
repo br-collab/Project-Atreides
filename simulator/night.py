@@ -57,6 +57,7 @@ from atreides.books.ledger import (
     RecordSide,
 )
 from atreides.clearing.trade_capture import ClearingRoute, StatedExecution, TradeCaptureEmulator
+from atreides.client_reporting import generate_trade_confirmation
 from atreides.cockpit.clearing_cockpit import ClearingCockpit
 from atreides.contracts.margin_impact import (
     MarginDisposition,
@@ -436,6 +437,9 @@ def _trade(  # noqa: PLR0915 - explicit end-to-end scenario composition
         synthetic=True,
     )
     books.post(entry)
+    trace["confirmation"] = generate_trade_confirmation(
+        account_id=account, book_entry=entry, execution_event=event, execution_report=report
+    ).model_dump(mode="json")
     route = market_data.route(account)
     tape = _VenueTape(
         {
@@ -628,7 +632,7 @@ def run_night_scenarios() -> dict[str, Any]:
     dates["2026-12-07"]["start_of_day_margin"] = rows["h"]["start_of_day_margin"]
     return {
         "schema_version": "atreides.night/1",
-        "pack_version": "2026-12-06.1",
+        "pack_version": "2026-12-06.2",
         "synthetic": True,
         "seed": 1000,
         "rows": rows,
@@ -638,9 +642,9 @@ def run_night_scenarios() -> dict[str, Any]:
             "no complete pinned NSCC methodology."
         ],
         "publication_change": {
-            "old_figure": "No night scenario pack",
-            "new_figure": "Separate synthetic night pack",
-            "reason": "NIGHT-1; accepted golden path untouched",
+            "old_figure": "Night pack 2026-12-06.1: no confirmation fields",
+            "new_figure": "Night pack 2026-12-06.2: stated date and zoned execution time",
+            "reason": "NIGHT-1 Part 6; engine counts and accepted golden path unchanged",
         },
     }
 
