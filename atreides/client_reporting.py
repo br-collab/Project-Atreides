@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, date, datetime
+from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from cannae_kernel.account import AccountStatus
 from cannae_kernel.canonical import canonical_bytes_of, digest_bytes
 from cannae_kernel.envelopes import ExecutionEvent
+from cannae_kernel.session import MarketSession
 from emulators.venue import VenueExecutionReport  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -21,6 +23,19 @@ from atreides.customer_protection.rules import load_rule_table
 _REQUIREMENTS_PATH = Path(__file__).with_name("client_reporting_requirements.json")
 _CONFIRMATION_TERMS_RULE = "10b-10.a1.transaction_terms"
 _CONFIRMATION_NOTIFICATION_RULE = "10b-10.a.notification"
+
+
+class ConfirmationDateBreakError(ValueError):
+    """Owned conflict between the independently stated execution and books dates."""
+
+    owner = "SYNTHETIC_CLIENT_REPORTING_OPERATIONS"
+    resolution = "OPEN"
+
+    def __init__(self, venue_date: date, book_date: date, report_date: date | None) -> None:
+        self.venue_date = venue_date
+        self.book_date = book_date
+        self.report_date = report_date
+        super().__init__("CONFIRMATION_DATE_CONFLICT: stated dates require owner resolution")
 
 
 class StatementTieOutError(ValueError):
@@ -174,7 +189,14 @@ def generate_trade_confirmation(
     correction_kind: Literal["ORIGINAL", "CORRECTION", "CANCELLATION"] = "ORIGINAL",
     correction_reason: str | None = None,
 ) -> TradeConfirmation:
-    """Build a confirmation from the execution and its posted books entry."""
+    """Build a confirmation from the execution and its posted books entry.
+
+    Pinned 17 CFR 240.10b-10(a)(1): "The date and time of the transaction".
+    SHA-256: a3386a496d502963b1be472f833c14466dc47572cc7139dabe6a02c62b4f24b5.
+    This excerpt does not select a calendar date versus venue trade date for an
+    overnight execution. Show the stated trade date and full zoned execution
+    timestamp together and preserve the unresolved interpretation data row.
+    """
     ownership = tuple(
         line
         for line in book_entry.lines
@@ -210,14 +232,34 @@ def generate_trade_confirmation(
     if correction_kind != "ORIGINAL" and replaces is None:
         raise ValueError("a correction or cancellation must reference its original")
     source_id = trade_id
-    values = (
-        ("transaction_date", executed_at.date().isoformat()),
-        ("transaction_time", executed_at.astimezone(UTC).time().isoformat()),
+    stated_date = execution_event.session.business_date.value
+    report_date = getattr(execution_report, "trade_date", None)
+    if book_entry.effective_date != stated_date or (
+        report_date is not None and report_date != stated_date
+    ):
+        raise ConfirmationDateBreakError(stated_date, book_entry.effective_date, report_date)
+    values: tuple[tuple[str, str], ...] = (
+        ("transaction_date", stated_date.isoformat()),
+        (
+            "transaction_time",
+            executed_at.astimezone(ZoneInfo("America/New_York")).isoformat()
+            + " [America/New_York]",
+        ),
         ("security_identity", issue),
         ("side", side),
         ("price", str(price)),
         ("quantity", str(quantity)),
     )
+    if execution_event.session.session is MarketSession.OVERNIGHT:
+        requirements = json.loads(_REQUIREMENTS_PATH.read_bytes())["confirmation_requirements"]
+        status = next(
+            row["status"]
+            for row in requirements
+            if row["id"] == "10b-10.overnight-date-interpretation"
+        )
+        if status != "TO_VERIFY_AGAINST_PRIMARY_TEXT":
+            raise ValueError("CONFIRMATION_OVERNIGHT_INTERPRETATION is not established")
+        values += (("transaction_date_status", status),)
     fields = tuple(
         ConfirmationField(
             name=name,

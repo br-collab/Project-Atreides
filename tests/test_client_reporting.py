@@ -1,10 +1,15 @@
-from datetime import UTC, datetime, timedelta
+import ast
+import inspect
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
 from cannae_kernel.account import AccountStatus
 from cannae_kernel.canonical import canonical_bytes_of, digest_bytes
+from cannae_kernel.clocks import EventTimes
+from cannae_kernel.session import MarketSession
 
+import atreides.client_reporting as reporting
 from atreides.books.ledger import EquitiesBooks
 from atreides.client_reporting import (
     CustomerSideFacts,
@@ -41,12 +46,10 @@ def test_confirmation_fields_cite_pinned_rule_and_source_record() -> None:
         "quantity",
     }
     assert all(
-        item.provenance.rule_id == "10b-10.a1.transaction_terms"
-        for item in confirmation.fields
+        item.provenance.rule_id == "10b-10.a1.transaction_terms" for item in confirmation.fields
     )
     assert all(
-        item.provenance.source_record_id == confirmation.trade_id
-        for item in confirmation.fields
+        item.provenance.source_record_id == confirmation.trade_id for item in confirmation.fields
     )
     assert all(item.provenance.source_sha256 for item in confirmation.fields)
     assert result.confirmation_furnished is not None
@@ -141,16 +144,14 @@ def test_statement_ties_to_books_for_cash_positions_and_activity() -> None:
             ),
             Decimal(),
         )
-        assert (
-            statement.opening_positions.get(issue, Decimal()) + activity
-            == statement.closing_positions.get(issue, Decimal())
-        )
+        assert statement.opening_positions.get(
+            issue, Decimal()
+        ) + activity == statement.closing_positions.get(issue, Decimal())
     assert {item.journal_entry_id for item in statement.activity} <= {
         item.entry_id for item in result.books_entries
     }
     assert all(
-        item["status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT"
-        for item in statement.finra_requirements
+        item["status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT" for item in statement.finra_requirements
     )
 
 
@@ -324,3 +325,88 @@ def test_restricted_and_closed_accounts_still_receive_statements(status: Account
     statement = issue_statement(draft, books, issued_at=datetime(2026, 11, 15, tzinfo=UTC))
 
     assert statement.account_status is status
+
+
+@pytest.mark.parametrize(
+    ("instant", "stated", "session", "expected_clock"),
+    [
+        ("2026-12-07T19:30:00-05:00", "2026-12-07", "POST_MARKET", "19:30:00-05:00"),
+        ("2026-12-06T21:05:00-05:00", "2026-12-07", "OVERNIGHT", "21:05:00-05:00"),
+    ],
+)
+def test_confirmation_uses_stated_date_and_shows_zoned_execution(
+    instant: str, stated: str, session: str, expected_clock: str
+) -> None:
+    result = run_golden_path()
+    assert result.venue_execution_event is not None and result.venue_execution_report is not None
+    assert result.confirmation is not None
+    original = result.venue_execution_event
+    at = datetime.fromisoformat(instant).astimezone(UTC)
+    event = original.model_copy(
+        update={
+            "times": EventTimes(event_time=at, observation_time=at, processing_time=at),
+            "session": original.session.model_copy(
+                update={
+                    "session": MarketSession(session),
+                    "business_date": original.session.business_date.model_copy(
+                        update={"value": date.fromisoformat(stated)}
+                    ),
+                }
+            ),
+        }
+    )
+    entry = next(
+        item for item in result.books_entries if item.entry_id == result.confirmation.book_entry_id
+    ).model_copy(update={"effective_date": date.fromisoformat(stated)})
+    confirmation = generate_trade_confirmation(
+        account_id=ACCOUNT,
+        book_entry=entry,
+        execution_event=event,
+        execution_report=result.venue_execution_report,
+    )
+    fields = {item.name: item.value for item in confirmation.fields}
+    assert fields["transaction_date"] == stated, (
+        "CONFIRMATION_STATED_DATE must not use the UTC timestamp date"
+    )
+    assert (
+        expected_clock in fields["transaction_time"]
+        and "America/New_York" in fields["transaction_time"]
+    ), "CONFIRMATION_EXECUTION_ZONE"
+    if session == "OVERNIGHT":
+        assert "2026-12-06" in fields["transaction_time"], "CONFIRMATION_BOTH_DATES"
+        assert fields.get("transaction_date_status") == "TO_VERIFY_AGAINST_PRIMARY_TEXT", (
+            "CONFIRMATION_OVERNIGHT_INTERPRETATION"
+        )
+
+
+def test_confirmation_has_no_clock_to_trade_date_derivation() -> None:
+    tree = ast.parse(inspect.getsource(reporting))
+    calls = [
+        node.lineno
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "date"
+    ]
+    assert not calls, f"CONFIRMATION_DATE_AUTHORITY forbids datetime.date(): {calls}"
+
+
+def test_confirmation_date_conflict_opens_an_owned_break() -> None:
+    result = run_golden_path()
+    assert result.confirmation is not None
+    assert result.venue_execution_event is not None and result.venue_execution_report is not None
+    entry = next(
+        item for item in result.books_entries if item.entry_id == result.confirmation.book_entry_id
+    )
+    changed = entry.model_copy(update={"effective_date": date(2026, 12, 8)})
+    with pytest.raises(ValueError, match="CONFIRMATION_DATE_CONFLICT") as error:
+        generate_trade_confirmation(
+            account_id=ACCOUNT,
+            book_entry=changed,
+            execution_event=result.venue_execution_event,
+            execution_report=result.venue_execution_report,
+        )
+    assert getattr(error.value, "owner", None), "CONFIRMATION_DATE_BREAK_OWNER"
+    assert getattr(error.value, "book_date", None) == date(2026, 12, 8), (
+        "CONFIRMATION_DATE_BREAK_EVIDENCE"
+    )
