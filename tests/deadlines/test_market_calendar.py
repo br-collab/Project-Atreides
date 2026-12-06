@@ -160,3 +160,15 @@ def test_overnight_band_parameters_follow_the_dual_reference_primary_text() -> N
     assert rule.reject_during_regulatory_halt
     quote = " ".join(rule.sources[0].quote.split())
     assert "two reference prices" in quote and "7:45 p.m." in quote
+
+
+def test_edgx_early_close_rows_use_the_pinned_approval_hours() -> None:
+    from datetime import time
+
+    from atreides.deadlines.calendar import SessionTable
+
+    rows = [row for row in SessionTable.load().rows if getattr(row, "early_close_only", False)]
+    assert [(row.venue_family, row.session, row.open, row.close) for row in rows] == [
+        ("CBOE_EDGX", "REGULAR", time(9, 30), time(13)),
+        ("CBOE_EDGX", "POST_MARKET", time(13), time(17)),
+    ], "EDGX_PINNED_EARLY_CLOSE"
