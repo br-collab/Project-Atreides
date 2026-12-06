@@ -1,0 +1,39 @@
+# NIGHT-1 evidence plan
+
+**Order:** NIGHT-1 v0.2. **Date:** 6 December 2026. **Scope:** synthetic United States equities night-session controls only.
+
+This plan is the Part 0 gate. It identifies the evidence to be produced before implementation. Every deliberate break is made on a scratch branch, is never merged, and must fail with a message that names the control. Regulatory controls rely only on pinned primary text and its checksum. A row whose source cannot be pinned remains `TO_VERIFY_AGAINST_PRIMARY_TEXT`, and its dependent part stops.
+
+| Control | Proving test | One-line deliberate break |
+|---|---|---|
+| Kernel session vocabulary includes pre-market, core, post-market and overnight without changing published vectors | Construct every `MarketSession`; compare every pre-change golden file byte for byte; assert the Sunday 22:00 Eastern instant and weekday; reject datetime parameters in the session module | Delete `POST_MARKET` from `MarketSession` |
+| Session table states venue hours, trade-date offset, accepted order types, price-band source and holiday exclusion from pinned rows | Validate the new schema and every row citation; cover Nasdaq's distinct close; reject uncited or unverified values used by a control | Remove one row's pinned source checksum |
+| United States equities processing date uses the Good Night Message authority | Assert the profile selects `SESSION_CLOSURE_MESSAGE` and names the Good Night Message from pinned text | Restore `FIXED_CYCLE_FROM_TRADE_DATE` |
+| Clearing assigns its own clearing business date and requires a valid overnight session identifier | Submit an overnight record without or with an invalid session identifier; assert a labelled synthetic rejection; assert output carries the assigned date and source row | Accept an unknown session identifier |
+| Good Night Message separates current-date, next-date and as-of processing per sender | Assert next-date input before the message rejects, resend after the message accepts, prior-date input after it is visibly as-of, and a silent-sender message records that the emulator issued it | Remove the pre-message next-date rejection |
+| A stated trade date disagreement opens an owned break outside the as-of path | Submit disagreeing stated and assigned dates; assert one unresolved break with owner and no silent correction | Replace break creation with assignment of the clearing date |
+| Day and overnight clearing relationships are separate firm reference data | Load both rows for one member pair; assert removing only the overnight row preserves day eligibility and removes overnight eligibility | Make the lookup fall back from overnight to day |
+| Clearing rejects overnight correspondent clearing and Qualified Special Representative trades without an effective overnight relationship; Automated Give-Up skips only when pinned text supports it | Run the Part 5 row d detective path and a separately cited Automated Give-Up case | Delete the overnight relationship row after market access passes |
+| Reporting acceptance can coexist with clearing rejection and opens one high-priority executed, reported, not-guaranteed break | Assert the report stays accepted, clearing rejects, and one break carries counterparty, exposure, owner, escalation time and resolution | Suppress break creation after the clearing reject |
+| Venue is the sole trade-date and session authority | Exercise each pinned boundary and assert the execution report states both values and the exact pinned row used | Replace the stated trade date with the event timestamp's calendar date |
+| L.C. obligation reads one stated trade date from sealed fill events | Reproduce old Sunday 21:05 Eastern output of 6 and 7 December, then assert new output of 7 and 8 December; statically reject `.date()` calls on event time | Restore the removed timestamp-to-date expression |
+| Missing or split stated trade dates cannot pass | Assert absent date yields `TRADE_DATE_NOT_STATED` and HOLD; two dates yield `TRADE_DATE_SPLIT` and an exception | Default a split to the later date |
+| Market access rejects an order type not accepted in the stated session | Submit a market order in overnight and assert refusal before venue with `ORDER_TYPE_NOT_ACCEPTED_IN_SESSION` naming the session | Skip the session order-type lookup |
+| Overnight band uses the pinned percentage and independently sourced reference at the pinned time | Test at, inside and outside both bounds with a reference not supplied by the order; assert pinned-text behaviour at the bound | Read the order's own price as the reference |
+| Preventive overnight relationship check reads the checksum-pinned Atreides publication | Assert missing effective overnight correspondent clearing or Qualified Special Representative relationship refuses before venue; stale preventive and detective copies open a break | Pass the relationship as a caller argument |
+| Day-order expiry follows the stated trade date and pinned exchange text | Cross the 20:00 Eastern boundary and assert the documented pinned meaning, or retain a marked open item if primary text does not settle it | Derive expiry from submission timestamp date |
+| Rows a through h run from one command and close with books-derived invariants | Run the seeded night set; assert each required outcome, quantity to the share, money to the cent, one trade date, one clearing date, and never both guaranteed and in break | Disable the invariant that forbids guaranteed trades in break |
+| Overnight position margin is indeterminate in the unmonitored window and computed from books at the morning cycle | Move the existing pipeline probe scenario into the simulator; assert no duplicate scenario and a books-derived start-of-day requirement | Return a literal zero during the unmonitored window |
+| Confirmation shows stated trade date and zoned execution time | Confirm a winter 19:30 Eastern trade and assert that day's stated date plus zoned time; if pinned Rule 10b-10 text does not choose the overnight date, show both and mark `TO_VERIFY_AGAINST_PRIMARY_TEXT` | Restore `executed_at.date()` |
+| Aureon scope claim matches its actual session behaviour and vendored calendar pin | Assert either session-table behaviour or the chosen regular-session-only label and current checksum | Restore the unqualified 24x5-readiness claim |
+| Common Operating Picture and night pack answer the operator's three questions from engine outputs | Recompute trades by session, overnight breaks and exposure, message status and morning margin from engine records; compare the rendered pack; test the 06:00 operator view | Substitute a fixture count for one engine-derived figure |
+| Existing publications and kernel vectors remain unchanged | Hash every prior dated pack and kernel vector before and after; assert byte identity | Modify one byte in a copied baseline artifact |
+| Application code remains offline and sends nothing externally | Static network and submission-capability boundary tests across changed modules | Add a standard-library HTTP call to a changed module |
+
+## Gate input provenance to report
+
+The final report will list each input and its source for the L.C. obligation trade date; market-access order type, band and overnight relationship checks; clearing date assignment; Good Night Message check; clearing overnight relationship check; and confirmation date. Caller-supplied authority facts are defects unless the order explicitly makes that caller the authority.
+
+## Evidence capture
+
+For each pull request: record the exact `origin/main` baseline, baseline test count, lint, strict typing and required checks; quote the old-code failure where applicable; quote the deliberate-control-break failure; restore the control and quote the green run; attack realistic boundary inputs; enable auto-merge without bypass; then re-fetch `origin/main`, prove the merge commit is its ancestor, and re-check every final file and line reference.
