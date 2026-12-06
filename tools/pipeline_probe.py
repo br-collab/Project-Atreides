@@ -565,6 +565,9 @@ def _print_human(name: str, trace: dict[str, object], deterministic: bool) -> No
         if payload is None:
             print(f"  {stage}: (not reached)")
             continue
+        if not isinstance(payload, dict):
+            print(f"  {stage}: {payload}")
+            continue
         print(f"  {stage}:")
         for key, value in payload.items():  # type: ignore[union-attr]
             if key in ("rationale", "basis", "detail"):

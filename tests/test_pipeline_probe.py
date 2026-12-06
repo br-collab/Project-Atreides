@@ -119,3 +119,15 @@ def test_the_extended_hours_scenario_holds_three_answers_at_once() -> None:
     assert trace["start_of_day_margin"]["books_digest"] == trace["equity"]["books_digest"]
     assert trace["start_of_day_margin"]["amount"] is None
     assert trace["start_of_day_margin"]["status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT"
+
+
+def test_extended_hours_human_output_includes_synthetic_and_margin_status(capsys) -> None:
+    trace, deterministic = pipeline_probe.run("extended-hours")
+    try:
+        pipeline_probe._print_human("extended-hours", trace, deterministic)
+    except (AttributeError, TypeError) as exc:
+        pytest.fail(f"NIGHT_PROBE_HUMAN_OUTPUT must render engine metadata: {exc}")
+    output = capsys.readouterr().out
+    assert "synthetic: True" in output, "NIGHT_PROBE_SYNTHETIC_LABEL"
+    assert "TO_VERIFY_AGAINST_PRIMARY_TEXT" in output, "NIGHT_PROBE_MARGIN_STATUS"
+    assert "IDENTICAL on replay" in output, "NIGHT_PROBE_REPLAY_STATUS"
