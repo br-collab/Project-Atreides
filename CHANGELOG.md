@@ -92,11 +92,26 @@ WSP register version 1.2.0.
 
 ## 1.4.0 - 6 Dec 2026
 
-Pin the Depository Trust & Clearing Corporation trade-capture FAQ and processing schedule,
-and the Financial Industry Regulatory Authority notice and reminder, as guidance with source
-checksums and retrieval metadata. Record unavailable NIGHT-1 binding sources as
-TO_VERIFY_AGAINST_PRIMARY_TEXT in the existing readiness assessment. The dependent night
-controls and simulator remain blocked; this version adds no overnight execution or clearing.
+NIGHT-1 pins the named Securities and Exchange Commission approval texts and
+industry guidance with checksums and retrieval provenance. Calendar version 2
+states venue sessions, accepted order types, price-band references and supported
+early closes while preserving version 1.
+
+Synthetic trade capture owns processing dates and per-sender Good Night Messages.
+An effective-dated overnight relationship register drives clearing validation;
+executed and reported trades without a guarantee have owned, ranked Workbench
+breaks and traceable resubmission or cancellation resolution.
+
+A separate seeded night scenario set reads actual execution, allocation, books
+and clearing results. It publishes per-date session counts, messages and break
+exposure. Confirmations show the venue-stated trade date and full zoned execution
+time, retaining the unresolved overnight-date interpretation. Earlier published
+packs and the accepted golden-path publication stay unchanged.
+
+The morning National Securities Clearing Corporation margin amount remains
+TO_VERIFY_AGAINST_PRIMARY_TEXT: the pinned text establishes timing but no complete
+calculation method. The pack exposes the book position and unavailable amount.
+No external market submission occurs and all generated facts are synthetic.
 
 ## 1.3.0 - 18 Nov 2026
 
