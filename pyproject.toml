@@ -17,7 +17,7 @@ dependencies = [
     "cryptography==50.0.2",
     "pydantic>=2.6,<3.0",
     # Shared identifiers, digests, dispositions and halt context (CL-JUM-001 JUM-D-05).
-    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@5ea352e5ce9234370398c4a6f243ba58c79fc1e4",
+    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@ec6affdf06ad7eff28de91a3ec333ad1a55d366e",
 ]
 
 [project.optional-dependencies]
@@ -122,4 +122,11 @@ python_files = "test_*.py"
 addopts = "-ra --strict-markers --cov=atreides --cov-report=term-missing"
 markers = [
     "requirement(id): link a test to a known requirement-register identifier",
+]
+
+[tool.uv]
+# NIGHT-1 merge order: the existing L.C. development fixture predates the
+# additive kernel session vocabulary. Use the merged authority consistently.
+override-dependencies = [
+    "cannae-kernel @ git+https://github.com/br-collab/cannae-kernel.git@ec6affdf06ad7eff28de91a3ec333ad1a55d366e",
 ]
