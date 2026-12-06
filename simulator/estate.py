@@ -18,6 +18,8 @@ from cannae_kernel.ids import ActorId, AllocationId, EventId, IntentId, Lifecycl
 from cannae_kernel.provenance import Provenance
 from cannae_kernel.session import BusinessDate, MarketSession, SessionContext
 from cannae_kernel.signed_attestation import sign_attestation
+from emulators.market_data import SyntheticMarketData  # type: ignore[import-untyped]
+from emulators.venue import VenueEmulator  # type: ignore[import-untyped]
 from lc.events import OrderEvent, OrderTerms, OrderType, TimeInForce
 from lc.lifecycle import (
     ApprovedIntentPayload,
@@ -471,7 +473,9 @@ def exercise_simulator_market_access(
     global _STATUS_TRUST_INSTALLED  # noqa: PLW0603 - process-local composition root
     actor = _actor()
     approver = _volume_approver(run_number)
-    base = datetime.combine(business_date, datetime.min.time(), tzinfo=UTC)
+    base = datetime.combine(business_date, datetime.min.time(), tzinfo=UTC).replace(
+        hour=14, minute=30
+    )
     total_quantity = sum((Decimal(item.quantity) for item in reports), Decimal())
     accounts = tuple(f"ACCOUNT-{index + 1}" for index in range(len(account_weights)))
     policy = PolicyManifest(
@@ -565,6 +569,7 @@ def exercise_simulator_market_access(
         ),
     ).journal
     status = AccountTypeStatusDocument(
+        schema_version="atreides.account_type_status/1",
         as_of=base,
         maximum_age_seconds=300,
         accounts=tuple(
@@ -617,7 +622,11 @@ def exercise_simulator_market_access(
     maximum_quantity = Decimal(policy["maximum_quantity"])
     maximum_notional = Decimal(policy["maximum_notional"])
     account_credit_limit = Decimal(policy["account_credit_limit"])
-    decision = MarketAccessGate().evaluate(
+    decision = MarketAccessGate(
+        clock=lambda: base,
+        session_authority=VenueEmulator(seed=1, venue_family="CBOE_EDGX"),
+        market_data=SyntheticMarketData(),
+    ).evaluate(
         ChildRelease(
             order_event=register.events[-1],
             lifecycle_register=register,

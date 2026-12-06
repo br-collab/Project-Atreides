@@ -98,9 +98,9 @@ def test_the_extended_hours_scenario_holds_three_answers_at_once() -> None:
     to end because it is the seam three modules meet at and each of them
     could be individually right while the combination is wrong.
 
-    Unobserved, still collectable, and clearing for a business date nobody
-    has established. Collapse any one of those into another and the record
-    says something false.
+    Unobserved margin remains indeterminate and retains its escalation
+    priority. The position comes from posted books; neither a morning amount
+    nor a final-message-qualified margin base is asserted.
     """
     trace, _ = pipeline_probe.run("extended-hours")
 
@@ -114,13 +114,20 @@ def test_the_extended_hours_scenario_holds_three_answers_at_once() -> None:
     assert trace["margin"]["escalates"] is True
     assert trace["margin"]["priority_rank"] < 60
 
-    # 3. The shares moved and the date they moved for is still open.
-    assert trace["equity"]["settlement"]["disposition"] == "settled_in_full"
-    assert trace["equity"]["position"]["processing_date_offset"] is None
-    assert (
-        trace["equity"]["position"]["settlement_date_follows_from_trade_date"]
-        is False
-    )
-    assert "processing_date_not_established" in {
-        b["code"] for b in trace["equity"]["breaks"]
-    }
+    # NIGHT-1 now gets the position from the same posted books as the night set.
+    assert trace["equity"]["positions"] == {"000000000": "25"}
+    assert trace["start_of_day_margin"]["books_digest"] == trace["equity"]["books_digest"]
+    assert trace["start_of_day_margin"]["amount"] is None
+    assert trace["start_of_day_margin"]["status"] == "TO_VERIFY_AGAINST_PRIMARY_TEXT"
+
+
+def test_extended_hours_human_output_includes_synthetic_and_margin_status(capsys) -> None:
+    trace, deterministic = pipeline_probe.run("extended-hours")
+    try:
+        pipeline_probe._print_human("extended-hours", trace, deterministic)
+    except (AttributeError, TypeError) as exc:
+        pytest.fail(f"NIGHT_PROBE_HUMAN_OUTPUT must render engine metadata: {exc}")
+    output = capsys.readouterr().out
+    assert "synthetic: True" in output, "NIGHT_PROBE_SYNTHETIC_LABEL"
+    assert "TO_VERIFY_AGAINST_PRIMARY_TEXT" in output, "NIGHT_PROBE_MARGIN_STATUS"
+    assert "IDENTICAL on replay" in output, "NIGHT_PROBE_REPLAY_STATUS"
